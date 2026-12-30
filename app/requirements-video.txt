@@ -1,0 +1,10 @@
+# The video panel's extras:
+# locked apart from the app's own dependencies so the daemon and the desktop
+# UI stay light. Lock with
+#   python tools/lock.py app/requirements-video.txt app/requirements-video.lock
+# and install with --require-hashes from the lock.
+numpy==2.4.6
+PyAudioWPatch==0.2.12.8
+yt-dlp==2026.10.26
+yt-dlp-ejs==0.8.0
+PySide6-Addons==6.12.0

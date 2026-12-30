@@ -1,0 +1,42 @@
+# Direct dependencies, plus pins for transitive ones where the newest release
+# is younger than the 14-day minimum age (tools/lock.py enforces the rule).
+# Do not install from this file. Run `python tools/lock.py` to produce
+# requirements.lock (exact versions + sha256 hashes of the exact wheels),
+# `python tools/verify_lock.py` to check the hashes against PyPI, then:
+#
+#   .venv\Scripts\python -m pip install --require-hashes --only-binary=:all: --no-deps -r app\requirements.lock
+#
+# The daemon and CLI use the standard library, except the lyrics lookup on
+# YouTube Music, which uses ytmusicapi (imported only there).
+
+# terminal UI
+textual
+
+# lyrics from YouTube Music: its dependencies pinned with it
+ytmusicapi==1.12.3
+requests==2.34.2
+certifi==2026.5.20
+charset-normalizer==3.4.7
+idna==3.18
+urllib3==2.7.0
+
+# cover art, audited 2026-11-11: sha256 matches PyPI; provenance from
+# python-pillow/Pillow wheels.yml and lnqs/textual-image release.yml; no known
+# vulnerabilities (OSV; Pillow 12.x has 60+, incl. a JPEG decoder overflow);
+# textual-image read in full: terminal queries and drawing only, no network,
+# files or processes. Used only to show JPEGs from i.scdn.co (see ui.py).
+pillow==13.0.0
+textual-image==0.14.2
+
+# age pins (2026-11-11): newer releases were less than 14 days old
+markdown-it-py==4.2.0
+mdit-py-plugins==0.6.1
+platformdirs==4.13.6
+
+# the desktop UI in Qt. PySide6 is LGPL
+# (no licence forced on our code); Essentials only (widgets, gui, core).
+PySide6-Essentials
+
+# The video panel's extras are locked apart: app/requirements-video.txt and
+# requirements-video.lock (numpy, PyAudioWPatch, yt-dlp, yt-dlp-ejs,
+# PySide6-Addons). The app runs without them; View > Video panel says so.

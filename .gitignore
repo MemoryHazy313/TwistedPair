@@ -1,0 +1,28 @@
+# browser profiles hold Spotify login tokens; never commit
+**/brave-profile/
+**/edge-profile/
+
+# runtime output
+**/page.log
+**/*.log
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# node
+node_modules/
+
+# editors / os
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# quickjs-ng for yt-dlp: setup downloads the official file and checks its hash (tools/installers.ps1)
+app/twistedpair/video/qjs.exe
+
+# people's own videos stay with them
+videos/*
+!videos/README.md

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TwistedPair audio shell</title>
+<style>
+  body { margin: 0; padding: 16px; font: 13px/1.4 Consolas, monospace; background: #111; color: #ccc; }
+  h3 { margin: 0 0 8px; font-size: 14px; }
+  pre { white-space: pre-wrap; color: #888; }
+</style>
+</head>
+<body>
+<h3>TwistedPair audio shell</h3>
+<div id="status">starting</div>
+<pre id="log"></pre>
+
+<script>
+// This page is the audio device. It is normally hidden; the daemon drives it
+// through /bridge/* and reads /bridge/state. Nothing here is user-facing.
+const logEl = document.getElementById("log");
+const statusEl = document.getElementById("status");
+
+// The daemon hands this page its session key in the URL fragment (never sent
+// to any server); every request back to the daemon must carry it.
+const KEY = new URLSearchParams(location.hash.slice(1)).get("key") || "";
+function daemon(path, init = {}) {
+  return fetch(path, { ...init, headers: { ...(init.headers || {}), "X-TwistedPair-Key": KEY } });
+}
+
+function log(msg) {
+  const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  logEl.textContent = (logEl.textContent + line + "\n").split("\n").slice(-40).join("\n");
+  daemon("/bridge/log", { method: "POST", body: line }).catch(() => {});
+}
+
+// Anything the daemon's Content-Security-Policy blocks shows up in daemon.log.
+document.addEventListener("securitypolicyviolation", e =>
+  log(`blocked by the page's security policy: ${e.effectiveDirective} ${e.blockedURI || "(inline)"}`));
+
+let player = null, deviceId = null, sdkReady = false, connecting = false;
+// Tells the daemon one load of this page from the next (a reload it asked for has happened).
+const PAGE_ID = Math.random().toString(36).slice(2);
+
+// Every SDK call goes through one queue, one at a time, with a time limit.
+// Overlapping calls (state polling plus rapid volume/seek commands) once left
+// the SDK answering nothing at all; a call that never returns must not freeze
+// state reporting either. Returns undefined on timeout or failure.
+let sdkChain = Promise.resolve();
+let stalls = 0;                 // consecutive timed-out calls
+const SDK_TIMEOUT = 2500;
+const STALLS_BEFORE_RELOAD = 4;
+function sdk(label, fn) {
+  const call = sdkChain.then(() => new Promise(resolve => {
+    const t0 = performance.now();
+    let settled = false;
+    const finish = v => { if (!settled) { settled = true; clearTimeout(timer); resolve(v); } };
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      stalls++;
+      log(`${label} timed out (${stalls} in a row)`);
+      resolve(undefined);
+    }, SDK_TIMEOUT);
+    Promise.resolve().then(fn).then(v => {
+      if (!settled) {
+        stalls = 0;
+        const dt = performance.now() - t0;
+        if (dt > 300) log(`${label} took ${Math.round(dt)} ms`);
+      }
+      finish(v);
+    }, e => { log(`${label} failed: ${e && e.message}`); finish(undefined); });
+  }));
+  sdkChain = call;
+  return call;
+}
+
+// When the SDK has stopped answering, reload. Playback is not taken back: after
+// the PC slept or hung that made music start out of nothing.
+function checkStalls() {
+  if (stalls < STALLS_BEFORE_RELOAD) return;
+  log("SDK unresponsive; reloading");
+  location.reload();
+}
+
+// What the SDK said went wrong (the last few, numbered) goes with every state
+// report, so the daemon can tell the listener; it used to end in this page's
+// log. The daemon takes each number once and decides when the trouble is over.
+let troubles = [], troubleCount = 0;
+function report(kind, message) {
+  troubles = [...troubles, { n: ++troubleCount, kind, message: String(message || "").slice(0, 200) }].slice(-5);
+  postState();
+}
+
+let cfg = { device_name: "TwistedPair", volume: 70 };
+
+async function getToken() {
+  const r = await daemon("/token");
+  if (r.status !== 200) return null;
+  return (await r.json()).access_token;
+}
+
+window.onSpotifyWebPlaybackSDKReady = () => { sdkReady = true; log("SDK loaded"); };
+
+async function ensurePlayer() {
+  if (player || !sdkReady || connecting) return;
+  const token = await getToken();
+  if (!token) { statusEl.textContent = "waiting for login"; return; }
+  connecting = true;
+  try {
+    cfg = await (await daemon("/bridge/config")).json();
+    player = new Spotify.Player({
+      name: cfg.device_name,
+      getOAuthToken: cb => getToken().then(t => { if (t) cb(t); }),
+      volume: cfg.volume / 100,
+    });
+    player.addListener("ready", ({ device_id }) => {
+      deviceId = device_id; statusEl.textContent = "ready"; log("player READY " + device_id);
+      postState();
+    });
+    player.addListener("not_ready", ({ device_id }) => {
+      deviceId = null; log("player offline " + device_id); report("not_ready", "offline");
+    });
+    for (const [e, kind] of [["authentication_error", "auth"], ["account_error", "account"],
+                             ["playback_error", "playback"]]) {
+      player.addListener(e, x => { log(e + ": " + x.message); report(kind, x.message); });
+    }
+    // Fires when Widevine is missing (first run, before the user allows it).
+    // The SDK only retries on a fresh page, so reload after a short wait.
+    player.addListener("initialization_error", x => {
+      log("initialization_error: " + x.message + " (reloading in 10s)");
+      report("setting_up", x.message);
+      setTimeout(() => location.reload(), 10000);
+    });
+    player.addListener("autoplay_failed", () => { log("autoplay blocked"); report("autoplay", "blocked"); });
+    // report a song change, pause, shuffle... the moment the SDK knows,
+    // instead of on the next 0.5 s tick
+    player.addListener("player_state_changed", () => postState());
+    // Creates the media element the SDK plays through. Without it the SDK can
+    // report playback while no audio output ever opens (seen on a hidden window).
+    if (player.activateElement) player.activateElement();
+    const ok = await player.connect();
+    log("connect(): " + ok);
+    if (!ok) player = null;
+  } finally {
+    connecting = false;
+  }
+}
+
+// Windows' media overlay (the box beside the volume keys) shows what the
+// Media Session API says; its buttons come back here and go through the
+// daemon like any other command (so the app's queue still works).
+// Spotify's SDK plays inside its own frame, and the browser shows the media
+// details of the frame that plays: this page plays one second of silence on
+// a loop alongside, following play / pause, so the details are ours.
+let overlayTrack = null;
+const silence = new Audio(silentWav());
+silence.loop = true;
+function silentWav() {
+  const rate = 8000, n = rate, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const text = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  text(0, "RIFF"); v.setUint32(4, 36 + n, true); text(8, "WAVEfmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); text(36, "data"); v.setUint32(40, n, true);
+  new Uint8Array(buf, 44).fill(128);          // 8-bit audio: 128 is silence
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+function showInOverlay(s) {
+  if (!("mediaSession" in navigator)) return;
+  const ms = navigator.mediaSession;
+  if (!s || s.paused) silence.pause(); else silence.play().catch(() => {});
+  if (!s) { ms.playbackState = "none"; return; }
+  if (s.uri !== overlayTrack) {
+    overlayTrack = s.uri;
+    ms.metadata = new MediaMetadata({
+      title: s.name, artist: s.artists.join(", "), album: s.album.name,
+      artwork: s.album.image ? [{ src: s.album.image, sizes: "640x640", type: "image/jpeg" }] : [],
+    });
+  }
+  ms.playbackState = s.paused ? "paused" : "playing";
+  try {
+    ms.setPositionState({ duration: s.duration / 1000, playbackRate: 1,
+                          position: Math.min(s.position, s.duration) / 1000 });
+  } catch (e) { /* duration 0 between songs */ }
+}
+
+function overlayCommand(name, arg) {
+  daemon("/bridge/action", { method: "POST", headers: { "Content-Type": "application/json" },
+                       body: JSON.stringify(arg === undefined ? { name } : { name, arg }) }).catch(() => {});
+}
+
+if ("mediaSession" in navigator) {
+  const actions = [["play", "play"], ["pause", "pause"], ["stop", "pause"],
+                   ["nexttrack", "next"], ["previoustrack", "prev"]];
+  for (const [action, name] of actions) {
+    try { navigator.mediaSession.setActionHandler(action, () => overlayCommand(name)); } catch (e) {}
+  }
+  try {
+    navigator.mediaSession.setActionHandler("seekto", d => overlayCommand("seek", Math.round(d.seekTime * 1000)));
+  } catch (e) {}
+}
+
+function pack(s) {
+  if (!s) return null;
+  const t = s.track_window.current_track;
+  return {
+    id: t.id, uri: t.uri, name: t.name,
+    artists: t.artists.map(a => a.name),
+    artist_links: t.artists.map(a => ({ id: (a.uri || "").split(":").pop() || null, name: a.name })),
+    album: { name: t.album.name, uri: t.album.uri, image: (t.album.images[0] || {}).url || null },
+    duration: s.duration, position: s.position, paused: s.paused,
+    shuffle: s.shuffle, repeat_mode: s.repeat_mode,
+    context_uri: s.context ? s.context.uri : null,
+    next: s.track_window.next_tracks.slice(0, 3).map(slim),
+    prev: s.track_window.previous_tracks.slice(-3).map(slim),     // oldest first
+  };
+}
+
+// enough of a track for the UI to show it the moment n / p is pressed, its cover fetched ahead
+function slim(x) {
+  return { uri: x.uri, id: x.id, name: x.name, artists: x.artists.map(a => a.name),
+           artist_links: x.artists.map(a => ({ id: (a.uri || "").split(":").pop() || null, name: a.name })),
+           album: { name: x.album.name, uri: x.album.uri, image: ((x.album.images || [])[0] || {}).url || null },
+           duration: x.duration_ms };
+}
+
+const COMMANDS = {
+  play:    () => player.resume(),
+  pause:   () => player.pause(),
+  toggle:  () => player.togglePlay(),
+  next:    () => player.nextTrack(),
+  prev:    () => player.previousTrack(),
+  seek:    c => player.seek(Number(c.arg)),
+  volume:  c => player.setVolume(Math.max(0, Math.min(100, Number(c.arg))) / 100),
+  connect: () => player.connect(),
+};
+
+async function run(c) {
+  log("cmd " + JSON.stringify(c));
+  // Spotify forgets an idle player after some hours while the SDK still says it
+  // is connected; a fresh page registers it again (the daemon asks when a play fails).
+  if (c.name === "reload") { location.reload(); return; }
+  if (!player) { log("no player yet"); return; }
+  const fn = COMMANDS[c.name];
+  if (!fn) { log("unknown command " + c.name); return; }
+  await sdk("cmd " + c.name, () => fn(c));
+  checkStalls();
+}
+
+let lastState = null, lastVolume = null, posting = false, postAgain = false;
+let stateAt = 0;    // performance.now() when lastState's position was read
+async function postState() {
+  if (posting) { postAgain = true; return; }    // one report at a time; a change during it is sent right after
+  posting = true;
+  postAgain = false;
+  try {
+    if (player) {
+      const s = await sdk("getCurrentState", () => player.getCurrentState());
+      if (s !== undefined) { lastState = pack(s); stateAt = performance.now(); }   // undefined: timed out
+      showInOverlay(lastState);
+      const v = await sdk("getVolume", () => player.getVolume());
+      if (typeof v === "number") lastVolume = Math.round(v * 100);
+      checkStalls();
+    }
+    // The position was read before getVolume (which once took 600 ms); the daemon
+    // takes a report as fresh when it arrives, so it is moved on to this moment.
+    // Without this, a slow report at a song's start left that song's lyrics late
+    // by the same amount all the way through.
+    let state = lastState;
+    const age = performance.now() - stateAt;
+    if (state && !state.paused && age < 3000)     // a read this fresh: moved on; an older one (the SDK not answering) as it was
+      state = { ...state, position: Math.min(state.duration || Infinity, state.position + Math.round(age)) };
+    daemon("/bridge/state", { method: "POST", body: JSON.stringify({
+      ready: !!deviceId, device_id: deviceId, page_id: PAGE_ID, volume: lastVolume, state, stalls,
+      troubles }) }).catch(() => {});
+  } finally {
+    posting = false;
+    if (postAgain) postState();
+  }
+}
+
+async function tick() {
+  try { await ensurePlayer(); } catch (e) { log("ensurePlayer: " + e.message); }
+  await postState();
+}
+setInterval(tick, 500);
+
+// Commands arrive over a long poll: the daemon holds this request open until
+// it has something, so a key press reaches the player immediately.
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function commandLoop() {
+  while (true) {
+    try {
+      const cmds = await (await daemon("/bridge/cmd")).json();
+      for (const c of cmds) await run(c);
+      if (cmds.length) postState();     // report the new state right away
+    } catch (e) {
+      await sleep(1000);                // daemon restarting; try again shortly
+    }
+  }
+}
+commandLoop();
+</script>
+<script src="https://sdk.scdn.co/spotify-player.js"></script>
+</body>
+</html>
