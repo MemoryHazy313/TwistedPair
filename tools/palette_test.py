@@ -49,7 +49,7 @@ def labels(entries) -> list:
 # ---------- matching ----------
 
 few = [Entry("Theme", words="dark mode, colours"), Entry("Next song", keys="E"), Entry("Liked Songs", kind="page"),
-       Entry("Dark Matter", "playlist, 9 songs", "playlist"), Entry("Kill Yourself", "song, $uicideboy$", "song"),
+       Entry("Dark Matter", "playlist, 9 songs", "playlist"), Entry("Low Tide", "song, $uicideboy$", "song"),
        Entry("$uicideboy$", "artist", "artist"), Entry("Déjà Vu", "song, Beyoncé", "song"),
        Entry("Highway to Hell", "song, AC/DC", "song"), Entry("AC/DC", "artist", "artist"),
        Entry("Don't Stop Me Now", "song, Queen", "song"), Entry("So What", "song, P!nk", "song"),
@@ -90,7 +90,7 @@ check("matched letters: in order", cut("Liked Songs", "lkd") == ["L", "k", "d"])
 check("matched letters: signs and accents", cut("$uicideboy$", "suicideboys") == ["$uicideboy$"]
       and cut("Déjà Vu", "deja") == ["Déjà"], f"{cut('$uicideboy$', 'suicideboys')}")
 check("matched letters: after an emoji-wide character", cut("\U0001D11E Clef", "clef") == ["Clef"])
-check("matched letters: none for a word found in the note", cut("Kill Yourself", "suicide", "song, $uicideboy$") == [])
+check("matched letters: none for a word found in the note", cut("Low Tide", "suicide", "song, $uicideboy$") == [])
 check("matched letters: a sign after emojis, counted as Qt counts",
       cut("\U0001F3B5 \U0001F525 x", "\U0001F525") == ["\U0001F525"], f"{cut(chr(0x1F3B5) + ' !!!', '!!!')}")
 got = labels(rank("n", [Entry("Gym", "playlist, 3 songs", "playlist"), Entry("Gold", "song, Nas", "song")]))

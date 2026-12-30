@@ -53,7 +53,7 @@ PAGES = [
     ("top", "Top"), ("friends", "Friends"), ("queue", "Queue"), ("devices", "Devices"),
 ]
 
-# sidebar entry -> page class; the rest are placeholders until their phase
+# sidebar entry -> page class
 PAGE_CLASSES = {
     "home": views.HomePage, "history": views.HistoryPage, "top": views.TopPage,
     "search": views.SearchPage, "liked": views.LikedPage, "playlists": views.PlaylistsPage,
@@ -165,10 +165,8 @@ LAYOUTS = [
     ("compact", "Compact", "a small window: player and the lyric line on top, page names, the list"),
     ("mini", "Mini", "a tiny window on top of others: the cover, the song, the lyric line, the controls"),
 ]
-# Dropped after trying them (2026-11-12): Split (too close to Desktop), Stage
-# (hard to move around in; the lyrics view is the big song screen). Mini came
-# back as the mini-player: no list at all; a page, the
-# search, the lyrics view or the key list leaves it for the layout before.
+# Mini has no list at all: a page, the search, the lyrics view or the key list
+# leaves it for the layout before.
 BAR_LAYOUTS = {"desktop", "classic", "tabs"}       # the player is a strip under the list
 TAB_LAYOUTS = {"tabs", "compact"}                  # page names in a row instead of the sidebar
 SIDE_LAYOUTS = {"desktop"}                         # big cover and lyrics in #side
@@ -178,7 +176,7 @@ MINI_COVER_ROWS = 6
 SMALL_LAYOUTS = {"compact": COMPACT_SIZE, "mini": MINI_SIZE}     # layouts that size the window
 # The smallest window (cells) each layout is held at: a resize below it grows
 # back once the resize settles (the terminal reports sizes; it cannot be told a
-# minimum). Measured headless 2026-11-12 (tools/size_probe): nothing overflows
+# minimum). Measured: nothing overflows
 # far below these, so they are about use, not about breaking.
 TERMINAL_ROWS_OVER = 2        # Windows Terminal 1.23 gives two rows more than CSI 8 t asks (checked 2026-11-12)
 MIN_SIZES = {"framed": (80, 24), "desktop": (100, 28), "classic": (80, 22), "tabs": (80, 22), "compact": (60, 16),
@@ -195,10 +193,10 @@ log = logging.getLogger(__name__)
 
 SEEK_MS = 5000
 SKIP_TTL = 6.0          # seconds a shown-ahead song waits for the player (skips through the queue take ~1 s each)
-BURST_QUIET = 0.3       # a burst of n / p ends this long after the last press; then one jump is sent
+BURST_QUIET = 0.3       # a burst of next / previous ends this long after the last press; then one jump is sent
 PENDING_TTL = 3.0       # seconds an optimistic volume/seek value is shown before trusting the daemon again
 # Rapid repeats of these collapse to the latest value: only the final choice
-# is sent, so spamming s or r never leaves a backlog flipping it afterwards.
+# is sent, so pressing shuffle or repeat quickly never leaves a backlog flipping it afterwards.
 COALESCED = {"volume", "seek", "shuffle", "repeat", "play_context"}     # a newer one replaces a queued one
 REPEAT_NAMES = ["off", "all", "one"]
 REPEAT_NEXT = ["context", "track", "off"]     # Web API value to set after each mode
@@ -206,8 +204,8 @@ PAIR_WAIT = 0.03        # seconds a possible first of two letters from one key w
 LYRICS_STEP_MS = 250    # one press of the lyrics timing keys
 LYRICS_RETRY = 30       # seconds before lyrics that could not be loaded are asked for again
 LYRICS_RECHECK = 300    # ... and "nothing found" or not-synced ones (the daemon looks again after as long)
-LYRICS_KEEP = 40        # songs whose lyrics the UI keeps in memory (n then p shows them at once)
-COVER_PIXELS = 640      # covers are decoded at up to this size: the big cover (Desktop, Stage) shows ~400 px,
+LYRICS_KEEP = 40        # songs whose lyrics the UI keeps in memory (next then previous shows them at once)
+COVER_PIXELS = 640      # covers are decoded at up to this size: the big cover (Desktop) shows ~400 px,
                         # and the image widget scales down for the small one (160 made the big one blurry)
 COVER_ROWS = 6          # the now-playing block's height inside its frame
 PLAYER_VOLUME_STEPS = ((0.5, 1), (1.5, 2), (float("inf"), 5))     # (held up to seconds, % per press)
@@ -220,7 +218,7 @@ CoverImage = None       # textual_image's widget, set in main() when the termina
 def steady_sixel_covers() -> None:
     """Stop the cover blinking. textual-image 0.14.2 (pinned) paints the
     image's cells blank and then sends the picture on every redraw; any key
-    that redraws the screen (Enter, n, p, a click) showed the blank for a
+    that redraws the screen (Enter, next, a click) showed the blank for a
     moment. Covers are opaque and fill their cells, so the blank is not
     needed: the cells are skipped instead and the old picture stays until the
     new one replaces it."""
@@ -816,11 +814,11 @@ class TwistedPairApp(App):
         # Shown immediately on a key press, until the daemon reports the change.
         self.pending_volume = None      # (volume, set_at)
         self.pending_seek = None        # (position_ms, set_at)
-        self.pending_track = None       # (track shown at once after n / p / Enter, set_at)
-        self.skip_plan = None           # a run of quick n / p presses: timeline of songs, position in it
+        self.pending_track = None       # (track shown at once after next / previous / Enter, set_at)
+        self.skip_plan = None           # a run of quick next / previous presses: timeline of songs, position in it
         self.sending = False            # a command is on its way to the daemon
         self.last_cmd_done = 0.0
-        self.burst_target = None        # where a burst of n / p presses ends (sent once they stop)
+        self.burst_target = None        # where a burst of next / previous presses ends (sent once they stop)
         self.last_play = (None, 0.0)    # the last play sent and when: a held key's repeats are dropped
         self.size_request = None        # a window size being made (window_small): checked after the resize
         self.hold_timer = None          # fires once a resize has settled (hold_min_size)
@@ -835,7 +833,7 @@ class TwistedPairApp(App):
         self.root_key = None
         self.stack = []
         self.last_now_uri = None
-        self.last_removal = None        # what ctrl+z puts back (see TrackListPage.remove_selected)
+        self.last_removal = None        # what Undo puts back (see TrackListPage.remove_selected)
         # Lyrics: per track id, as the daemon returned them (its cache is the
         # lasting one); the pane is redrawn only when what it shows changes.
         self.lyrics_cache = OrderedDict()
@@ -1126,7 +1124,7 @@ class TwistedPairApp(App):
 
     def sync_markers(self) -> None:
         """Move the playing-row marker when the playing song (or the one shown
-        ahead of the player after n / p / Enter) changes."""
+        ahead of the player after next / previous / Enter) changes."""
         uri = self.now_uri()
         if uri != self.last_now_uri:
             self.last_now_uri = uri
@@ -1167,7 +1165,7 @@ class TwistedPairApp(App):
         if self.pending_track:
             track, at = self.pending_track
             # Shown until the player has really settled on it: it must report
-            # this song after every sent command has finished (n then p passes
+            # this song after every sent command has finished (next then previous passes
             # through the next song on the way back). In-between songs are
             # never shown; they made the screen jump back and forth.
             settled = t.get("uri") == track["uri"] and self.commands_idle()
@@ -1235,7 +1233,7 @@ class TwistedPairApp(App):
             and time.time() - self.last_cmd_done > 0.4
 
     def plan_skip(self, direction: int):
-        """Where this press of n (+1) or p (-1) lands, counting earlier quick
+        """Where this press of next (+1) or previous (-1) lands, counting earlier quick
         presses in either direction the player has not caught up with yet.
         One timeline: recent songs, the current one, then what comes next.
         None if the press goes beyond what is known."""
@@ -1594,7 +1592,7 @@ class TwistedPairApp(App):
 
     def update_cover(self, t) -> None:
         """Show the playing song's album cover (the real song, not one shown
-        ahead after n / p: those come without a cover)."""
+        ahead after next / previous: those come without a cover)."""
         if CoverImage is None:
             return
         real = (self.daemon or {}).get("now") or {}
@@ -2150,7 +2148,7 @@ class TwistedPairApp(App):
         self.send("toggle")
 
     def skip(self, direction: int) -> None:
-        """n / p. The first press of a burst skips at once. Further quick presses
+        """Next / previous. The first press of a burst skips at once. Further quick presses
         only move what is shown; when they stop, one jump goes straight to that
         song. Sending every press made the player load every song in between,
         which froze playback for seconds."""

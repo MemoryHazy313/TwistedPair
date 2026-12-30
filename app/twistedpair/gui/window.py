@@ -3253,7 +3253,7 @@ class MainWindow(Edits, Menus, QMainWindow):
         """Enter on a row of the queue: one added here plays now; one of the
         list being played, the list goes on from it (what was added here
         stays); the playing one pauses or goes on."""
-        if self.state is None:                  # the player is not running: once it is (#128)
+        if self.state is None:                  # the player is not running: once it is
             self.start_player(lambda: self.play_queued(x))
             return
         role = x.get("role")
@@ -3264,7 +3264,7 @@ class MainWindow(Edits, Menus, QMainWindow):
             self.action_next_track()
         elif role == "mine":
             now = drag.find_rows(self.queue_mine(), [(x.get("uri"), x["index"])])
-            if not now:                         # the queue moved on while its menu was open (#125)
+            if not now:                         # the queue moved on while its menu was open
                 self.flash(f"{x.get('name')} is not in the queue any more")
                 return
             rows = [t for i, t in enumerate(self.queue_mine()) if i != now[0]]

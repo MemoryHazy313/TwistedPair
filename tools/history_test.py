@@ -18,8 +18,8 @@ from twistedpair import config  # noqa: E402
 TMP = Path(tempfile.mkdtemp(prefix="history_test_"))
 config.RECENT_FILE = TMP / "recent.json"
 config.LAST_SONG_FILE = TMP / "last-song.json"
-# the songs it plays are made up (s0, s1, ...): in the user's own play log
-# they showed in History and made a play from there fail (2026-11-21)
+# the songs it plays are made up (s0, s1, ...): in a real play log
+# they would show in History, and playing them would fail
 config.PLAYS_DB = TMP / "plays.sqlite"
 config.QUEUE_FILE = TMP / "queue.json"
 from twistedpair import daemon as dmod  # noqa: E402

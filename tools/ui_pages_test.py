@@ -27,8 +27,8 @@ config.update = lambda **changes: None
 config.save = lambda cfg: None
 
 # Keys follow their place on the keyboard, read from the layout active on the
-# user's PC at the moment: the checks below assume the US layout, whatever the
-# user is typing in right now (a Russian layout turned "." into the search key).
+# PC at the moment: the checks below assume the US layout, whatever is
+# active right now (a Russian layout turned "." into the search key).
 from twistedpair import keylayout  # noqa: E402
 _us = next((h for h in keylayout.installed_layouts() if (h or 0) & 0xFFFF == 0x0409), None)
 if _us:
@@ -558,8 +558,8 @@ async def main():
             keylayout.active_layout = orig
             sp.focus_main()
 
-        # a key typing two letters (Arabic lam-alef on B; simulated, Arabic is not
-        # installed here) must be that one key, not the key of its first letter
+        # a key typing two letters (Arabic lam-alef on B; simulated, no Arabic
+        # layout is needed) must be that one key, not the key of its first letter
         saved_kl = (keylayout.starts_pair, keylayout.shortcut_char, keylayout.caps_lock_on)
         fake = {"ل": "q", "ا": "h", "لا": "e"}
         keylayout.starts_pair = lambda ch, active=None: ch == "ل"

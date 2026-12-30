@@ -1,13 +1,12 @@
 """Lyrics for the playing song (daemon side).
 
 Synced lyrics from the net: sources in the
-order LRCLIB -> YouTube Music (QQ Music dropped 2026-11-11: the user did not want
-song details sent to Tencent's servers); synced lyrics from any source win
+order LRCLIB -> YouTube Music; synced lyrics from any source win
 over plain text from a higher one; a search hit counts only when its title AND
 artist fuzzy-match the song (score >= 70), studio versions before live / remix
 / karaoke; a second pass with a cleaned title (no brackets, no " - Remastered")
 and the first artist. Not used: Musixmatch, Genius,
-NetEase, KuGou, lyrics.ovh, AZLyrics.
+QQ Music, NetEase, KuGou, lyrics.ovh, AZLyrics.
 
 Improvements possible here because Spotify says exactly what is playing:
 - LRCLIB /api/get first, with track, artist, album and duration (an exact
@@ -67,7 +66,7 @@ def _http(url: str, params: dict = None, body=None, headers=None):
         raise SourceError(f"{type(e).__name__}: {e}") from e
 
 
-# ---------- fuzzy matching (rapidfuzz's token_set_ratio, on the standard library) ----------
+# ---------- fuzzy matching (the same measure as rapidfuzz's token_set_ratio, written on the standard library) ----------
 
 def _lcs(a: str, b: str) -> int:
     if len(a) < len(b):
@@ -82,7 +81,7 @@ def _lcs(a: str, b: str) -> int:
 
 
 def ratio(a: str, b: str) -> float:
-    """0-100 similarity (rapidfuzz fuzz.ratio: normalized indel distance)."""
+    """0-100 similarity (normalized indel distance, as rapidfuzz's fuzz.ratio)."""
     a, b = a[:200], b[:200]
     if not a and not b:
         return 100.0
@@ -260,7 +259,7 @@ def _ytmusic_client():
 
 
 def ytmusic(song: dict, title: str, artist: str, exact: bool):
-    """YouTube Music through ytmusicapi, as before."""
+    """YouTube Music through ytmusicapi."""
     try:
         with _ytm_lock:
             yt = _ytmusic_client()

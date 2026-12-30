@@ -245,6 +245,9 @@ def normalize_remote(p: dict) -> dict:
     }
 
 
+REFUSED_LOG_S = 10.0        # seconds between two lines about refused requests
+
+
 class Daemon:
     def __init__(self, cfg: dict):
         self.cfg = cfg
@@ -282,6 +285,7 @@ class Daemon:
         self.upcoming_timer = None
         self.api_key = secrets.token_urlsafe(32)     # the UI and CLI: /api/*
         self.page_key = secrets.token_urlsafe(32)    # the player page: /token and /bridge/*
+        self.refused_at = -REFUSED_LOG_S             # when a refused request was last logged (monotonic)
         self.shell_shown = False                     # "Show player window" (tray): not stashed while on
         self.shell_lock = threading.Lock()           # the watchdog's stash and the tray's show, one at a time
         self.page_cache = (None, b"", "")            # player.html's (mtime, bytes, CSP): see player_page
@@ -645,7 +649,7 @@ class Daemon:
             self.volume_changed_at = time.time()
         if self.was_playing and page.get("ready"):
             # music starts only when somebody asks for it: taken back by itself it began to play out of
-            # nothing after a crash, or hours later when the PC woke up (2026-12-03, 2026-12-29)
+            # nothing after a crash, or hours later when the PC woke up
             self.was_playing = False
             if not waiting and not now_local:
                 self.set_trouble("not_ready", "player_restarted")
@@ -1198,8 +1202,7 @@ class Daemon:
 
     def save_recent(self) -> None:
         """In a moment, off the report that brought the song: a burst of skips
-        is one write. (Each used to write at once, two of them the same file:
-        that failed 141 times on 31 days.)"""
+        is one write. (Each writing at once, two of them met on the same file, and one failed.)"""
         with self.recent_lock:
             if self.recent_timer is None:
                 self.recent_timer = threading.Timer(1.0, self.write_recent)
@@ -1562,7 +1565,7 @@ class Daemon:
         timer.start()
 
     def skip_to(self, a: dict):
-        """The end of a burst of n / p presses: go straight to that song in one
+        """The end of a burst of next / previous presses: go straight to that song in one
         step instead of loading every song in between (which froze playback).
         Returns the error reply of a step that was refused, or None."""
         uri = a.get("uri")
@@ -2029,8 +2032,7 @@ class Daemon:
         params = self.target_device()
         place = {"position_ms": int(a["position_ms"])} if a.get("position_ms") else {}
         if a.get("uris"):
-            # One id Spotify does not know (made-up test plays had got into the
-            # play log, 2026-11-21) made it refuse the whole list: those are left
+            # One id Spotify does not know makes it refuse the whole list: those are left
             # out, and the start moves with them.
             start = int(a.get("offset") or 0)
             good = [isinstance(u, str) and ((links.parse(u) or ("",))[0] == "track" or bool(EPISODE.fullmatch(u))) for u in a["uris"]]
@@ -2475,8 +2477,10 @@ class Daemon:
                 length, refused = self.asked_length(), None
                 # who asks is looked at before the body is read: any web page can send one here
                 if not daemon.allowed(method, parts.path, self.headers):
-                    log.warning("refused %s %s (host=%s origin=%s)", method, parts.path, self.headers.get("Host"),
-                                self.headers.get("Origin"))
+                    if time.monotonic() - daemon.refused_at > REFUSED_LOG_S:     # any page can send them without end
+                        daemon.refused_at = time.monotonic()
+                        log.warning("refused %s %s (host=%s origin=%s)", method, parts.path[:200],
+                                    str(self.headers.get("Host"))[:100], str(self.headers.get("Origin"))[:100])
                     refused = daemon.fail(403, "bad_request", "forbidden")
                 elif length is None:
                     refused = daemon.fail(400, "bad_request")
@@ -2654,8 +2658,7 @@ def ui_on_screen() -> bool:
 
 
 def setup_logging() -> None:
-    config.APP_DIR.mkdir(parents=True, exist_ok=True)
-    handlers = [logging.FileHandler(config.LOG_FILE, encoding="utf-8")]
+    handlers = [config.log_file(config.LOG_FILE)]
     if sys.stderr is not None:          # pythonw (windowless) has no stderr
         handlers.append(logging.StreamHandler())
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s",

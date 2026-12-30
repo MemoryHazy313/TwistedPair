@@ -1,5 +1,5 @@
 r"""Build app/twistedpair/assets/icon.ico (the tray, the Start menu entry and
-the startup shortcut use it) from assets/icon.jpg, the user's TwistedPair
+the startup shortcut use it) from assets/icon.jpg, the
 headphones (pixel art on black), at the sizes Windows asks for.
 
 Usage: .venv\Scripts\python tools\make_icon.py

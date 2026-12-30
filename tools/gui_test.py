@@ -109,7 +109,7 @@ def wait_loaded(page, secs=15):
     return page.loaded
 
 
-# ---------- milestone 1: the window, the state, keys, the now-playing bar ----------
+# ---------- the window, the state, keys, the now-playing bar ----------
 for _ in range(60):                             # up to 6 s: the daemon may be busy with another client
     pump(0.1)
     if win.state is not None:
@@ -281,7 +281,7 @@ press(Qt.Key.Key_H, scan=0x23, text="h")
 check("H hides the hints and brings them back", hidden and win.hints.isVisible(),
       f"hidden {hidden}, visible {win.hints.isVisible()}")
 
-# ---------- milestone 2: pages opened from pages, menus, the queue, the library ----------
+# ---------- pages opened from pages, menus, the queue, the library ----------
 win.goto("playlists")
 pl = win.roots["playlists"]
 check("Playlists load into the tree", wait_loaded(pl) and pl.tree.topLevelItemCount() > 0,
@@ -606,7 +606,7 @@ check("a theme applies", win.colours.name == "mt-serika_dark")
 check("a cover arrived (or the song has none)", win.nowplaying.pixmap is not None
       or not ((win.now() or {}).get("album") or {}).get("image"))
 
-# ---------- milestone 3: lyrics, dialogs, layouts, the mini-player ----------
+# ---------- lyrics, dialogs, layouts, the mini-player ----------
 from twistedpair.gui import dialogs  # noqa: E402
 t = win.now() or {"id": "fake", "name": "Song", "artists": [], "album": {"name": "x"}, "duration": 120_000,
                   "position": 10_000, "uri": "spotify:track:fake"}
@@ -839,7 +839,7 @@ win.action_toggle_sidebar()
 pump(0.1)
 check("and shown again takes it away", win.sidebar.isVisible() and not win.tabs.isVisible())
 
-# ---------- the review's findings (2026-11-15) ----------
+# ---------- corner cases ----------
 from PySide6.QtWidgets import QMenu as _QMenu  # noqa: E402
 win.goto("liked")
 pump(0.2)
@@ -1061,7 +1061,7 @@ press(Qt.Key.Key_R, scan=0x13, text="r")
 check("Home's item menu can fold each section", menus and any(x.startswith("Hide most played") for x in menus[-1]),
       f"{menus[-1:]}")
 
-# ---------- the second review's findings (2026-11-15) ----------
+# ---------- more corner cases ----------
 liked_ids_ = set(win.saved["tracks"])
 some_liked = next(iter(liked_ids_), None)
 if some_liked:

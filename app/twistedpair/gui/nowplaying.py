@@ -1345,7 +1345,7 @@ class NowPlaying(QWidget):
         vol_w = GAP + self.volume_w(False)
         cover = min(int(block), self.rows_high(4, 0)) if not tall else 0
         if cover and W - 2 * M - cover - GAP < bar_min + vol_w:
-            cover = 0                                   # the volume stays over the cover, as the user has it
+            cover = 0                                   # the volume stays over the cover
         x = M
         if cover:
             self.put(self.cover, x, top + block / 2, cover, cover)

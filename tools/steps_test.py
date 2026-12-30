@@ -261,7 +261,7 @@ s.d.upcoming = (time.time(), [{"uri": "x"}])
 s.cmd("shuffle", False)
 check("another order: what was known of the songs ahead is forgotten", s.d.upcoming[1] == [] and s.d.read_ahead == [])
 s.over = True
-# ---------- found by the review of the fixes ----------
+# ---------- more corner cases ----------
 s = Sim(LIST)
 time.sleep(0.2)
 s.d.history.append({"uri": "spotify:track:S12", "name": "S12", "context_uri": s.ctx})

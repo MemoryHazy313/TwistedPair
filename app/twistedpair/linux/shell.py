@@ -7,6 +7,7 @@ sees, from Xvfb. Its sound goes to the desktop's sound server as usual, and the
 desktop's media keys reach it through MPRIS, which the browser offers by itself.
 Without Xvfb it opens minimized on the ordinary screen."""
 
+import json
 import logging
 import os
 import secrets
@@ -171,6 +172,16 @@ class Shell:
         self.hide_wanted = hide
         self.proc = None
         self.screen = Screen(self.profile_dir.parent)
+        self.door_file = self.profile_dir.parent / "player-start.html"
+
+    def door(self) -> str:
+        """The page the browser is started with: a file only this user can read,
+        which leads on to the player page. That page's address holds its key, and
+        on Linux every user of the computer can read a program's command line."""
+        self.door_file.unlink(missing_ok=True)
+        with os.fdopen(os.open(self.door_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
+            f.write(f"<!doctype html><script>location.replace({json.dumps(self.url)})</script>")
+        return self.door_file.as_uri()
 
     def start(self) -> None:
         exe = find_browser(self.browser)
@@ -185,7 +196,7 @@ class Shell:
             flags += ["--ozone-platform=x11", "--window-position=0,0"]
         else:
             flags += ["--window-position=80,80", *(["--start-minimized"] if self.hide_wanted else [])]
-        self.proc = subprocess.Popen([exe, f"--app={self.url}", f"--user-data-dir={self.profile_dir}", *flags], env=env,
+        self.proc = subprocess.Popen([exe, f"--app={self.door()}", f"--user-data-dir={self.profile_dir}", *flags], env=env,
                                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                      start_new_session=True)
         log.info("shell started: %s (pid %s) on %s", exe, self.proc.pid, self.screen.display or "the desktop")
@@ -226,4 +237,5 @@ class Shell:
         if pids:
             log.info("shell stopped (pids %s)", sorted(pids))
         self.proc = None
+        self.door_file.unlink(missing_ok=True)
         self.screen.stop()

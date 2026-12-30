@@ -32,6 +32,7 @@ QUEUE_FILE = APP_DIR / "queue.json"           # the app-managed queue (see playq
 RECENT_FILE = APP_DIR / "recent.json"         # songs p goes back through, kept across restarts (see daemon.py)
 LAST_SONG_FILE = APP_DIR / "last-song.json"   # where the music stopped: play goes on from there (see lastsong.py)
 LOG_FILE = APP_DIR / "daemon.log"
+LOG_MAX = 5_000_000                            # bytes a log may have when it is opened
 KEYMAP_FILE = APP_DIR / "keymap.toml"          # optional overrides of the default keys (see ui.py)
 THEME_FILE = APP_DIR / "theme.toml"            # optional custom colour theme (see themes.py)
 SHELL_PROFILE_DIR = APP_DIR / "shell-profile"  # the audio shell's isolated browser profile
@@ -209,3 +210,27 @@ def update(**changes) -> None:
         current = stored()
         current.update(changes)
         _write(current)
+
+
+def keep_private() -> None:
+    """Linux: whatever this process writes is for this user alone (the plays, the
+    logs, the library). On Windows the user's folder is that already."""
+    if sys.platform == "win32":
+        return
+    os.umask(0o077)
+    try:
+        APP_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
+        APP_DIR.chmod(0o700)
+    except OSError as e:
+        log.warning("the data folder could not be made private: %s", e)
+
+
+def log_file(path: Path) -> logging.Handler:
+    """The log, begun anew when it has grown large (the last one is kept as .old)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        if path.stat().st_size > LOG_MAX:
+            os.replace(path, path.with_name(path.name + ".old"))
+    except OSError:                 # not there yet, or open in another program: it goes on
+        pass
+    return logging.FileHandler(path, encoding="utf-8")

@@ -393,7 +393,7 @@ real_sync = secretstore.os.fsync
 secretstore.os.fsync = lambda fd: (_ for _ in ()).throw(OSError("the disk is full"))
 store.set({"access_token": "newer", "refresh_token": "half written"})
 secretstore.os.fsync = real_sync
-check("#14 a login file whose write is cut off: the old one stays, nobody is logged out",
+check("a login file whose write is cut off: the old one stays, nobody is logged out",
       auth.TokenStore("cid")._tokens["refresh_token"] == "kept" and store._tokens["refresh_token"] == "half written")
 check("...and the new one is written as soon as that works (Spotify takes the old one no more)", wait_for(
     lambda: auth.TokenStore("cid")._tokens["refresh_token"] == "half written", 2))
@@ -1239,7 +1239,7 @@ def raw_request(headers, body=b"", path="/bridge/log"):
 real_handle, handled = d.handle, []
 d.handle = lambda *a: (handled.append(len(a[3])), real_handle(*a))[1]
 st, took = raw_request({"Origin": "https://evil.example", "Content-Length": 300_000_000}, b"x" * 1000)
-check("#12 a website's 300 MB: refused before they are read", st == 403 and not handled and took < 5, (st, handled, took))
+check("a website's 300 MB: refused before they are read", st == 403 and not handled and took < 5, (st, handled, took))
 check("...a key with odd letters is a wrong key, not a fault", raw_request(
     {client.KEY_HEADER: "k\xe9y", "Content-Length": 2}, b"{}", "/api/cmd")[0] == 403)
 key = {client.KEY_HEADER: d.api_key}
@@ -1426,7 +1426,7 @@ fake.played.clear()
 many = [raw_track(f"m{i}")["uri"] for i in range(250)]
 r = cmd("play_context", {"uris": many, "offset": 120})
 sent_uris, sent_at = fake.played[0][2]["uris"], fake.played[0][2]["offset"]["position"]
-check("#25 a list of 250: 100 go out, the chosen song among them, and the answer says so",
+check("a list of 250: 100 go out, the chosen song among them, and the answer says so",
       (r["played"], r["of"], len(sent_uris)) == (100, 250, 100) and sent_uris[sent_at] == many[120], r)
 r = cmd("play_context", {"context_uri": "spotify:album:x"})
 check("...an album says nothing of the kind: Spotify plays it whole", r == {"done": "play_context"}, r)
@@ -1550,7 +1550,7 @@ hold.set()
 late_list.join(5)
 fake.answer = real_answer
 texts = [p.read_text(encoding="utf-8") for p in (config.PLAYLISTS_CACHE, folder / "artists.json") if p.exists()]
-check("#11 ...nor on disk, and not from a read that was still on its way", old_files and "private" not in
+check("...nor on disk, and not from a read that was still on its way", old_files and "private" not in
       d.library.playlists_kept and not any("Song a" in x or "secret" in x for x in texts)
       and library.Library(d.api).kept_playlist("private") == {}, (old_files, d.library.playlists_kept.keys()))
 page(state=song("a", 1000))
@@ -1621,7 +1621,7 @@ asked_for.wait(3)
 post("/api/logout")
 page_open.join(5)
 auth.exchange = real_exchange
-check("#18 a logout ends a login that was being finished", answers_ and answers_[0][0] == 400 and not state()["logged_in"]
+check("a logout ends a login that was being finished", answers_ and answers_[0][0] == 400 and not state()["logged_in"]
       and not config.TOKEN_FILE.exists(), answers_)
 login = parse_qs(urlsplit(get("/api/login")["url"]).query)["state"][0]
 fake.refresh_answer = (200, "<html>")

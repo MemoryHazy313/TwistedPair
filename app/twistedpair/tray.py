@@ -1,6 +1,6 @@
 """System tray icon for the daemon (Win32 through ctypes, no extra packages).
 
-Left click opens the terminal UI, or brings its window to the front when it
+Left click opens the window, or brings its window to the front when it
 is already open. Right click shows a menu: Open, Play/Pause, Next, Previous,
 whether the media keys work this app only, song-change notifications on or
 off, start with Windows, Show player window (the hidden audio shell on

@@ -1,6 +1,6 @@
 """Live test of the app-managed queue and the sleep timer. CHANGES PLAYBACK:
 it queues songs, seeks near the end of each track to speed things up, and
-pauses at the end. Run only with the user's go-ahead.
+pauses at the end. Run it only when you mean to.
 
 Plays on whatever is active; queues 4 songs from Liked Songs:
   add A, add B, add C, play-next D, move C before B, remove A

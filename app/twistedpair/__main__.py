@@ -86,6 +86,7 @@ def main(argv=None) -> None:
     sub.add_parser("repeat").add_argument("state", choices=["off", "context", "track"])
     sub.add_parser("transfer").add_argument("device_id", nargs="?")
     a = p.parse_args(argv)
+    config.keep_private()
 
     cfg = config.load()
     port = int(cfg["port"])

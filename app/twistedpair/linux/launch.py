@@ -67,7 +67,14 @@ def open_video() -> str:
     return "opened"
 
 
-# What Windows is asked for about windows of other processes; here nobody can say.
+# What Windows is asked for about its terminal and the windows of other processes; here nobody can say.
+user32 = None
+
+
+def ensure_terminal_profile() -> None:
+    pass
+
+
 def find_ui_window():
     return None
 

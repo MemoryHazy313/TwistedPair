@@ -101,7 +101,7 @@ class DaemonClient(QObject):
     def ensure_daemon(self) -> None:
         """Is the background player there? A connection attempt answers in a
         fraction of a second; the first request would take about 2 s to fail
-        (Windows retries a refused connection on this PC), and only then was
+        (Windows retries a refused connection), and only then was
         the player started. Not there: start it now."""
         import socket
         try:

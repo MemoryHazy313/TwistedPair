@@ -47,7 +47,7 @@ class Entry:
     note: str = ""                  # quiet words on the right: "playlist, 64 songs", "song, BONES"
     kind: str = "command"           # one of KINDS
     keys: str = ""                  # the shortcut in words, "" for none
-    payload: Any = None             # the lead's own: an action's name, a track
+    payload: Any = None             # for whoever made the entry: an action's name, a track
     words: str = ""                 # more text that finds it: "dark mode" for Theme
     verb: str = ""                  # what Enter does ("play", "open", "run"); "" takes the kind's
     used: float = 0.0               # when it was last used (any growing number): the newest first among equals
@@ -1097,7 +1097,7 @@ class _Target:
         self.name = playlist.get("name") or "Untitled"
         self.total = playlist.get("total")
         self.inside = None              # how many of the songs are in it (None: not known yet)
-        self.which = None               # the uris of those, when the lead told
+        self.which = None               # the uris of those, once the window told
         self.added = None               # the songs this card added, to take the same ones out again
         self.before = None              # [(total, inside, which)] before each press Spotify has not answered yet
         self.said = ""                  # what was done here
@@ -1153,7 +1153,7 @@ class AddToPlaylist(FlatCard):
         self.box.textChanged.connect(self.on_text)
         self.refresh()
 
-    # ---------- what the lead tells ----------
+    # ---------- what the window tells ----------
 
     def set_membership(self, playlist_id, inside) -> None:
         """How many of the tracks the playlist has: a number, or (better) the

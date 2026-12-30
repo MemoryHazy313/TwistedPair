@@ -198,7 +198,7 @@ check("several to the top in one step", names(q8) == "EFBCD", names(q8))
 q8.handed = None
 q8.before_next()                                # E plays next
 q8.shift([{"uri": m["uri"], "pos": m["to"], "to": m["from"]} for m in got["moved"]], None, got["passed"])
-check("#24 #76 undone after one of them has left: only the other moves", names(q8) == "BCDF" or names(q8) == "BCFD",
+check("undone after one of them has left: only the other moves", names(q8) == "BCDF" or names(q8) == "BCFD",
       names(q8))
 try:
     q8.take([row("A", 0)])
@@ -223,7 +223,7 @@ pq_module.write_whole, pq_module.SAVE_AGAIN_S = blocked, 0.05
 path9 = Path(tempfile.mkdtemp()) / "queue.json"
 q9 = PlayQueue(path9, lambda uri: None)
 q9.add(track("S"))                              # raised PermissionError before: "went wrong", and queued twice
-check("#17 a queue file held by another program: the change counts", names(q9) == "S")
+check("a queue file held by another program: the change counts", names(q9) == "S")
 for _ in range(100):
     if path9.exists():
         break

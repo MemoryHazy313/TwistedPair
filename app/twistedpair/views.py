@@ -104,7 +104,7 @@ def plays(n: int) -> str:
 # ---------- widgets ----------
 
 class Accelerated:
-    """Up/down (or j/k) in lists:
+    """Up/down in lists:
     - holding the key speeds up the longer it is held (key repeats arrive
       every ~30 ms, so a gap under REPEAT_GAP means "still held");
     - a fresh press at the last row goes to the first, and vice versa. A held
@@ -1705,8 +1705,7 @@ class HistoryPage(Refreshing, TrackListPage):
 
 
 class HomePage(Refreshing, EntityListPage):
-    """Recently played, most played this month, new from artists you follow
-    (exactly these three), each a section Enter opens."""
+    """Recently played, most played this month, new from artists you follow, each a section Enter opens."""
     REFRESH = 30.0
 
     def __init__(self):
@@ -1721,9 +1720,8 @@ class HomePage(Refreshing, EntityListPage):
 
     def show_sections(self) -> None:
         """The sections from the last load. Recently played starts with the
-        song playing now, marked "now": the log records a song only after 30
-        seconds of play, so without this the current song was missing (or
-        sat there as "just now")."""
+        song playing now, marked "now" (without this it would be missing, or
+        sit there as "just now")."""
         d = self.data
         recent, seen = [], set()
         for t in d["recent"]:                   # each song once, at its latest play
@@ -1741,7 +1739,7 @@ class HomePage(Refreshing, EntityListPage):
         new = [("album", {**a, "note": released(a.get("release_date") or "")}) for a in d["new_releases"]]
         self.section_rows([
             ("recent", "Recently played", f"{len(recent)} songs", recent,
-             "Nothing yet: songs show here once they have played for 30 seconds."),
+             "Nothing yet: the songs you play show here."),
             ("most", "Most played, last 30 days", f"{len(most)} songs", most, "Nothing yet."),
             ("new", "New from artists you follow", f"{len(new)} releases", new,
              "Nothing in the last 60 days (each artist is checked once a day)."),
@@ -1761,8 +1759,7 @@ TOP_WINDOWS = [("7", "last 7 days"), ("30", "last 30 days"), ("all", "all time")
 class TopPage(Refreshing, EntityListPage):
     """The songs and artists you played most, counted from the play log, for
     three time windows; each list is a section Enter opens. (Spotify's own
-    top lists were dropped 2026-11-11: they rank by Spotify's taste score, not
-    by plays.)"""
+    top lists are not used: they rank by its taste score, not by plays.)"""
     REFRESH = 60.0
 
     def __init__(self):
@@ -1876,7 +1873,7 @@ class QueuePage(AutoRefreshPage):
         table.keep_view(keep, scroll)
 
     def refresh_markers(self) -> None:
-        """Song change (shown the instant n / p / Enter is pressed) or a like.
+        """Song change (shown the instant next / previous / Enter is pressed) or a like.
         Update the page from what the app already knows: the new song moves
         into "Now playing" and leaves the list it came from. The daemon's view
         follows a moment later."""

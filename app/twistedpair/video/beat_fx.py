@@ -16,7 +16,7 @@ Time tricks read a ring buffer of the last second of frames, so they need
 nothing but the video that is already playing.
 
 Everything runs on the frame BEFORE the filter (grid filters stay locked) and
-before the 313 inversion, with tone-symmetric effects, and on Qt compositing
+before the inversion, with tone-symmetric effects, and on Qt compositing
 (per-pixel numpy on the full frame cost ~15 ms at 3x). Zoom is always >= 1 and
 every offset stays inside the zoom margin, so no background ever shows.
 Envelopes run on wall-clock time, so the look is the same at 24, 30 or 60 fps.
@@ -52,7 +52,7 @@ WHIP_COPIES   = 5
 # ── flick (rolls) ──────────────────────────────────────────────────────────────
 FLICKER_S     = 0.025  # each roll hit cuts the picture to black for this long, then
                        # straight back: an editor's flicker, in sync with the hats
-                       # (the 313 inversion turns it white). Frames <= this after the
+                       # (the inversion turns it white). Frames <= this after the
                        # first stay black: 1 frame at 24/30 fps, 2 at 60 (~33 ms
                        # either way); 0.035 gave 2 frames at 30 fps, 3 at 60
 
@@ -280,7 +280,7 @@ class BeatFX:
     def _finish(self, out, env, amount):
         """Contrast pop (overlay of the frame on itself: an S-curve symmetric
         under inversion) and an edge vignette toward the panel background
-        (dark here; the 313 inversion runs later and turns it light)."""
+        (dark here; the inversion runs later and turns it light)."""
         w, h = out.width(), out.height()
         if self._vignette is None or self._vignette.size() != out.size():
             vig = QImage(w, h, QImage.Format.Format_ARGB32_Premultiplied)

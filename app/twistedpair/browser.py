@@ -79,6 +79,6 @@ FLAGS = [
     # with --disable-site-isolation-trials (one renderer instead of three,
     # Widevine still fine, but the main process grew by as much and site
     # isolation is worth keeping), --in-process-gpu and an in-process
-    # network service (no saving at all). The shell's ~530 MB is Brave's own
-    # floor; closing the app window is the real lever.
+    # network service (no saving at all). What is left is the browser's
+    # own floor.
 ]

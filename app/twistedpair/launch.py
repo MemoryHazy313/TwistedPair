@@ -1,7 +1,8 @@
-"""Opening the terminal UI and remembering where its window was.
+"""Opening the window, and remembering where the terminal UI's was.
 
-open_ui() brings an open UI window to the front, or starts the UI in a new
-Windows Terminal window at the position and size it had last time. The tray
+open_ui() brings an open window to the front, or starts the desktop app (or, when
+the settings say so, the terminal UI in a new Windows Terminal window at the
+position and size it had last time). The tray
 icon, the Start menu entry (`twistedpair open`) and the launcher all use it.
 
 The UI calls own_terminal_window() and window_geometry() to record its

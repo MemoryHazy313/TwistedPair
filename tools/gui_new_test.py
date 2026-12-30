@@ -544,7 +544,7 @@ win.toggle_saved("artist", a)
 check("follow and unfollow show at once", a["id"] not in win.saved["artists"])
 win.action_undo()
 
-# ---------- what the first trial found ----------
+# ---------- corner cases ----------
 rig.app.setActiveWindow(win)
 win.goto("home")
 rig.pump(0.1)
@@ -889,7 +889,7 @@ nameless = [type(w).__name__ for w in (win.sidebar, win.side, table, liked.filte
 check("lists, boxes and bars have names", not nameless, f"{nameless}")
 rig.close()
 check("no error was logged by a callback", not getattr(rig, "errors", None))
-# ---------- found in daily use ----------
+# ---------- from daily use ----------
 from twistedpair.gui.head import cover_urls as _urls  # noqa: E402
 from twistedpair.daemon import COVER_URL as _ok  # noqa: E402
 own_picture = "https://image-cdn-fa.spotifycdn.com/image/" + "ab" * 20

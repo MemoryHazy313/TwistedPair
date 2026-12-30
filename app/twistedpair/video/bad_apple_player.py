@@ -1,8 +1,8 @@
 """
 bad_apple_player.py — Frameless ASCII art player for the Bad Apple easter egg.
 
-Loaded lazily on first Bad Apple detection. Frames stored in bad_apple.gz,
-packed by pack_bad_apple.py. Plays at 41.67 fps (24ms/frame), loops.
+Loaded when that song plays. The frames come from bad_apple.gz, which is not part
+of this repository (without it nothing happens). Plays at 41.67 fps (24ms/frame), loops.
 """
 
 import gzip

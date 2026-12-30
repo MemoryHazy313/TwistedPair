@@ -81,14 +81,14 @@ MonkeyType, and you can add one of your own.
    3. Copy its Client ID into TwistedPair.
 4. Log in with Spotify in the browser window that opens.
 
-To remove it, quit it in the tray, then delete the folder, its Start menu entry and
-`%APPDATA%\TwistedPair`.
+To remove it, switch **Start with Windows** off in Settings, quit it in the tray, then
+delete the folder, its Start menu entry, `%APPDATA%\TwistedPair` and
+`%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\TwistedPair`.
 
 ## Install on Linux (experimental)
 
-Every change is tested on Ubuntu 24.04, with a real browser, sound server and window.
-Nobody has used it daily with a Spotify login yet, and other distributions have not
-been tried. If something does not work, please open an issue.
+Nobody has used it daily with a Spotify login yet. Its automatic tests are for Ubuntu
+24.04, and other distributions have not been tried. If something does not work, please open an issue.
 
 1. Install Python 3.11 to 3.14 and [Brave](https://brave.com/linux/) or
    [Google Chrome](https://www.google.com/chrome/) from a normal package. Chromium
@@ -110,8 +110,8 @@ What is different from Windows:
 - On Wayland the desktop decides where windows go, so the mini-player may not stay on
   top or remember its place.
 
-Settings and history are in `~/.local/share/twistedpair`. To remove the app, quit it,
-then delete that folder, the app's folder and
+Settings and history are in `~/.local/share/twistedpair`. To remove the app, switch
+**Start at login** off in Settings, quit it, then delete that folder, the app's folder and
 `~/.local/share/applications/twistedpair.desktop`.
 
 ## Everyday keys

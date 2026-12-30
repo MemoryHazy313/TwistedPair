@@ -1,5 +1,5 @@
 """
-video_filters.py — stylised video filters for the AMV panel.
+video_filters.py — stylised video filters for the video panel.
 
 Every filter takes the panel-size ARGB32 QImage (about 276x155; any size
 works) plus the shared FxState and returns a new QImage of the same size.
@@ -106,7 +106,7 @@ def shift_rows(rgb, shifts):
 CRT_MASK      = 0.80   # aperture grille: the two other channels of each column (1 = off)
 CRT_SCAN      = 0.62   # odd rows' brightness for dark pixels; bright pixels bloom across
 CRT_GLOW      = 0.18   # soft halo of the bright parts
-CRT_VIGNETTE  = 0.15   # corners lose this much (the old [crt] lost 85%)
+CRT_VIGNETTE  = 0.15   # corners lose this much
 CRT_ROLL_S    = 7.0    # a faint refresh band rolls down once per this many seconds
 CRT_TINT      = np.array([0.98, 1.04, 0.98], np.float32)   # a hint of phosphor green
 

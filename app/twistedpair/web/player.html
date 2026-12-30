@@ -215,7 +215,7 @@ function pack(s) {
   };
 }
 
-// enough of a track for the UI to show it the moment n / p is pressed, its cover fetched ahead
+// enough of a track for the UI to show it the moment next / previous is pressed, its cover fetched ahead
 function slim(x) {
   return { uri: x.uri, id: x.id, name: x.name, artists: x.artists.map(a => a.name),
            artist_links: x.artists.map(a => ({ id: (a.uri || "").split(":").pop() || null, name: a.name })),

@@ -1,6 +1,7 @@
 """The tray icon on Linux: a small process of its own (trayicon.py, with Qt), so
 the background player itself needs no Qt. Notifications go through notify-send."""
 
+import html
 import logging
 import os
 import shutil
@@ -35,9 +36,9 @@ class Tray:
         exe = shutil.which("notify-send")
         if exe is None:
             return
-        try:                        # "--": a song may be called --help
+        try:                        # "--": a song may be called --help; the text is read as markup
             r = subprocess.run([exe, "--app-name=TwistedPair", f"--icon={ICON_FILE}", "--print-id", f"--replace-id={self.said}",
-                                "--", title or " ", text], capture_output=True, text=True, timeout=5)
+                                "--", title or " ", html.escape(text, quote=False)], capture_output=True, text=True, timeout=5)
             self.said = r.stdout.strip() if r.stdout.strip().isdigit() else self.said
         except (OSError, subprocess.TimeoutExpired) as e:
             log.debug("notification: %s", e)

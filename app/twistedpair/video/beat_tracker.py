@@ -138,7 +138,7 @@ ROLL_MAX_SHARE = 0.35  # a roll is an exception: if fast runs filled more than t
 # band staying within BURST_DROP_DB of its peak for BURST_DECIDE_S, after an
 # abrupt start from quiet (textures and sung "s" fade in), is a fast roll; it
 # strobes until the band falls back, at most BURST_MAX_S (long washes aren't
-# rolls). Suicidewave: all its 288 ms rolls; other songs 0.5-18 a minute.
+# rolls). Tried on real songs: 0.5-18 a minute, and all rolls of 288 ms.
 BURST_DROP_DB  = 6.0
 BURST_DECIDE_S = 0.09
 BURST_MAX_S    = 0.45

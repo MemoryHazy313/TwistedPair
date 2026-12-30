@@ -1,6 +1,6 @@
 """
 audio_capture.py — Captures system audio via WASAPI loopback (Windows).
-Sends chunks at 44.1kHz (Shazam-friendly), not 16kHz.
+Sends chunks at 44.1kHz (what song recognisers take), not 16kHz.
 """
 
 import threading
@@ -37,7 +37,7 @@ _FRAMES_PER_BUFFER  = 1024
 class AudioCapture:
     def __init__(self, chunk_duration=8.0, target_pid=None):
         """
-        chunk_duration: seconds per chunk. 8s gives Shazam more to work with
+        chunk_duration: seconds per chunk. 8s gives a recogniser more to work with
                         than 5s, especially for songs with long intros.
         target_pid: capture this process tree's sound only (TwistedPair: the
                     audio shell), through process_loopback; None, or a PC that
@@ -53,13 +53,13 @@ class AudioCapture:
         self.on_chunk        = None   # (wav_bytes,)
         self.on_level        = None   # float 0..1  (overall RMS)
         self.on_spectrum     = None   # list[float]  per-band levels, 0..1
-        self.on_viz_spectrum = None   # list[float]  per-band levels for VizScreen
+        self.on_viz_spectrum = None   # list[float]  per-band levels for a large visualiser
         self.on_beat         = None   # dict  beat event from BeatTracker (raw audio, not the AGC'd bands)
         self.on_error        = None   # str
         self._beats          = BeatTracker()
 
         # AGC: running peak magnitude across all FFT bins.
-        # Instant attack, slow exponential decay (~23s half-life at 60 fps).
+        # Instant attack, slow exponential decay (about 1.5 s to half).
         # Keeps bars full-height regardless of system volume level.
         self._agc_max = 1e-6
 
@@ -67,7 +67,7 @@ class AudioCapture:
         self._spec_buf   = []
         self._spec_samps = 0
 
-        # Separate FFT state for VizScreen (configurable window size / bar count)
+        # Separate FFT state for a large visualiser (configurable window size / bar count)
         self._viz_fft_size  = 1024   # FFT window length (samples)
         self._viz_n_bars    = 48     # number of log-spaced bands
         self._viz_fft_buf   = []     # raw mono sample accumulator
@@ -90,14 +90,14 @@ class AudioCapture:
         self._thread.start()
 
     def set_viz_fft_size(self, n):
-        """Change FFT window size for the VizScreen spectrum (256–4096)."""
+        """Change FFT window size for the a large visualiser spectrum (256–4096)."""
         self._viz_fft_size  = n
         self._viz_fft_buf   = []
         self._viz_fft_samps = 0
         self._viz_agc_max   = 1e-6
 
     def set_viz_bar_count(self, n):
-        """Change the number of frequency bands emitted to VizScreen."""
+        """Change the number of frequency bands emitted to a large visualiser."""
         self._viz_n_bars = n
 
     def stop(self):
@@ -295,21 +295,18 @@ class AudioCapture:
                             freqs    = np.fft.rfftfreq(n, d=1.0 / native_rate)
 
                             # ── AGC (Automatic Gain Control) ──────────────────────────
-                            # DO NOT CHANGE these values without understanding the full
-                            # system. This block is what makes the visualizer work at any
-                            # volume level (20%–100%). Changing it will break low-volume
-                            # behavior.
+                            # These values belong together. This block is what makes the visualizer work at any
+                            # volume level (20%–100%).
                             #
-                            # Key design decisions:
+                            # How it is set:
                             #   - Peak measured ONLY within displayed range (60–16kHz).
                             #     Out-of-range content (notifications, >16kHz) must not
                             #     inflate the ceiling and suppress the displayed bars.
                             #   - Instant attack: a new loud frame sets the ceiling
                             #     immediately so bars never clip.
-                            #   - 0.990 decay per emit (~23fps with 2048 window) = ~3s half-life.
+                            #   - 0.990 decay per emit (~47 a second) = ~1.5s half-life.
                             #     Fast enough to recover within seconds when the user
-                            #     lowers volume. 0.9995 (the previous value) had a 30s
-                            #     half-life and caused flat bars at low volumes.
+                            #     lowers volume. 0.9995 took half a minute and caused flat bars at low volumes.
                             #   - _agc_max is reset to 1e-6 in start() so each listening
                             #     session calibrates fresh with no stale ceiling.
                             # ──────────────────────────────────────────────────────────
@@ -393,7 +390,7 @@ class AudioCapture:
                     if channels > 1:
                         full_audio = full_audio.reshape(-1, channels).mean(axis=1)
 
-                    # Normalize volume so quiet audio still gets fingerprinted
+                    # Normalize volume so quiet audio can still be recognised
                     peak = np.max(np.abs(full_audio))
                     if peak > 0.001:
                         full_audio = full_audio / peak * 0.9
@@ -406,7 +403,7 @@ class AudioCapture:
                             silent_chunks = 0
                             reopen_reason = f"{SILENT_CHUNKS_REOPEN} silent chunks"
 
-                    # Convert to 44100Hz WAV (Shazam's preferred rate)
+                    # Convert to 44100Hz WAV (what song recognisers take)
                     wav_bytes = self._to_wav_bytes(full_audio, native_rate, target_rate=44100)
 
                     if self.on_chunk:

@@ -1,4 +1,4 @@
-"""The second trial's findings (2026-12-30), each as a check: the whole app
+"""More checks of what people do with the window: the whole app
 off screen on made-up data (tools/pretend.py). No player, no Spotify.
 
 Usage: .venv\\Scripts\\python tools\\gui_round2_test.py
@@ -323,7 +323,7 @@ for key in ("home", "liked", "devices", "history"):
     tops.append(t.mapTo(win, t.rect().center()).y())
 check("R26 the title stands at one height on every page", len(set(tops)) == 1, f"{tops}")
 
-# ---------- the third code review ----------
+# ---------- more corner cases ----------
 front()
 win.goto("queue")
 win.queue_songs([liked[i] for i in range(60, 64)])

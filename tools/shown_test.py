@@ -260,7 +260,7 @@ client.answer()
 check("another login: nothing to undo or redo, nothing sent any more, a late answer means nothing", not ch.done
       and not ch.undone and not ch.busy and client.asked[-1] == "eight" and not client.waiting)
 
-# ---------- the second code review (2026-12-30) ----------
+# ---------- more corner cases ----------
 s = Shown(lambda: clock[0])
 x, a, b = song("X", shuffle=False), song("A"), song("B")
 s.expect(dict(a), x)

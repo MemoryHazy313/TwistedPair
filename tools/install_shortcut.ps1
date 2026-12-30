@@ -1,6 +1,6 @@
 # Creates (or with -Remove deletes) the "TwistedPair" Start menu entry for
-# the current user. It runs `twistedpair open` windowless: that focuses an
-# open UI window, or opens the UI in Windows Terminal where it was last time.
+# the current user. It runs `twistedpair open` windowless: that brings
+# an open window to the front, or opens one.
 param([switch]$Remove)
 
 $root = Split-Path -Parent $PSScriptRoot

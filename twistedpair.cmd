@@ -2,7 +2,10 @@
 rem Launcher: runs TwistedPair from this folder's virtual environment.
 rem   twistedpair            the terminal UI
 rem   twistedpair status     any CLI command (see app\twistedpair\__main__.py)
+setlocal
 set "PYTHONPATH=%~dp0app"
+rem Python looks for its modules in the current folder first: ours, not the one this was typed in
+cd /d "%~dp0app"
 
 rem The UI is drawn for Windows Terminal. Started from anywhere else (the Run
 rem dialog, Explorer, a classic console window), hand over to `open`, which

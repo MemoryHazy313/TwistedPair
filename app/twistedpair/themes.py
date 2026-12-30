@@ -1,8 +1,8 @@
 """Colour themes.
 
 Two of our own (TwistedPair, the default, is MonkeyType's metaverse palette,
-adopted as the app's own on 2026-11-21; and Midnight), MonkeyType's palettes
-(palettes.json, kept for contrast),
+and Midnight), MonkeyType's palettes (palettes.json, adjusted where the
+contrast was too low),
 Textual's built-in ones, and an
 optional custom one from %APPDATA%\\TwistedPair\\theme.toml:
 

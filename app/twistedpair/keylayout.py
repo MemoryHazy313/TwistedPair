@@ -10,8 +10,7 @@ code 0), so the app works out the key from the character:
   AZERTY "a" (on the US Q key) is q. Windows says which key and Shift state
   types the character (in the active layout first, then the other installed
   ones), and the key's scan code says what it is on a US keyboard. Hints and
-  the key list show the US labels. (Until then, Latin-lettered layouts took
-  English characters as typed; latin() is still reported for the test.)
+  the key list show the US labels. (latin() is only for the test.)
 - Caps Lock is ignored for shortcuts (with it on, n arrived as N).
 - A key typing two letters at once (Arabic lam-alef on the B key) arrives as
   two characters; resolve() takes the pair as that key (the UI holds a

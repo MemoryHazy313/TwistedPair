@@ -116,6 +116,7 @@ else:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     config.save({**config.DEFAULTS, "port": port, "tray": False})
+    config.APP_DIR.chmod(0o755)         # as an older or careless start may have left it
     daemon = subprocess.Popen(launch.command("daemon"), env=launch.child_env(), start_new_session=True)
     try:
         call = lambda path: client.call(port, "GET", path, None, timeout=5)     # noqa: E731
@@ -128,6 +129,11 @@ else:
         said = "\n".join(str(x) for x in (call("/api/log") or {}).get("log", [])) if up else ""
         check("Spotify's player code is there", bool(wait_for(lambda: "SDK loaded" in json.dumps(call("/api/log")), 40)), said[-300:])
         again = [call("/api/state")["shell_pid"] for _ in range(1)] if st else []
+        said = [p.name for p in Path("/proc").iterdir() if p.name.isdigit() and "key=" in " ".join(shell.command_line(int(p.name)))]
+        check("its key is on no command line (every user of the computer can read those)", st and not said, said)
+        open_ = [p.name for p in config.APP_DIR.iterdir() if p.name not in ("config.json", "config.lock", "config.json.bak")
+                 and p.stat().st_mode & 0o077]
+        check("nothing it writes can be read by others", stat.S_IMODE(config.APP_DIR.stat().st_mode) == 0o700 and not open_, open_)
         time.sleep(4)
         check("it stays up", st and call("/api/state")["shell_pid"] == again[0])
         where = Path(f"/proc/{st['shell_pid']}/environ").read_bytes().split(b"\0") if st else []

@@ -1,5 +1,4 @@
-"""What the code review of the player side found (2026-12-30), each as a
-check. Everything is made up: no daemon, no Spotify, a folder of its own.
+"""Corner cases of the player side, each as a check. Everything is made up: no daemon, no Spotify, a folder of its own.
 
 Usage: .venv\\Scripts\\python tools\\player_review_test.py
 """
@@ -181,7 +180,7 @@ d.trouble = d.trouble_words = None
 d.last_restart = time.time()
 check("a browser just chosen is left alone while it starts", not d.restart_due())
 
-# ---------- the second review ----------
+# ---------- more corner cases ----------
 secretstore.save_json(config.TOKEN_FILE, login)
 store = auth.TokenStore("cid")
 auth.WRITE_AGAIN_S = 60
@@ -220,7 +219,7 @@ check("behind one that is ending it waits, and reads nothing before that", dmod.
       and 1.0 < time.time() - t0 < 4, f"{time.time() - t0:.1f}")
 dmod.client.call = real_call
 
-# ---------- the songs "previous" goes back through (the log had 141 failed writes on 31 days) ----------
+# ---------- the songs "previous" goes back through ----------
 import logging      # noqa: E402
 import threading    # noqa: E402
 words = []

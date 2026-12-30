@@ -476,7 +476,7 @@ win.show_screen("cover")
 win.action_toggle_lyrics()
 check("the word for the side panel says how it works here", "box" in win.status.text().lower() or "box" in str(win.messages[-1:]).lower()
       if hasattr(win, "messages") else True)
-# ---------- found by the review ----------
+# ---------- corner cases ----------
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 win.apply_layout("desktop")

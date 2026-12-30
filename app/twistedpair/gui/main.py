@@ -53,8 +53,7 @@ def since_start_ms() -> float:
 def setup_logging() -> None:
     """To gui.log beside the daemon's log, and to the console when there is
     one (pythonw, the usual way the app starts, has none)."""
-    config.APP_DIR.mkdir(parents=True, exist_ok=True)
-    handlers = [logging.FileHandler(config.APP_DIR / "gui.log", encoding="utf-8")]
+    handlers = [config.log_file(config.APP_DIR / "gui.log")]
     if sys.stderr is not None:
         handlers.append(logging.StreamHandler())
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s",

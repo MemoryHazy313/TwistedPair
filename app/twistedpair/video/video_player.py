@@ -4,9 +4,7 @@ video_player.py: the video panel, clips that go with the music
 Exports:
   VideoPanel        — embeddable QWidget (no chrome)
   VideoPlayerWindow — standalone wrapper with minimal bar, for testing
-  PANEL_W, PANEL_H  — panel dimensions imported by main_window.py
-
-Run standalone:  python video_player.py
+  PANEL_W, PANEL_H  — panel dimensions used by controller.py
 """
 
 import logging
@@ -92,7 +90,7 @@ def is_local(video_id):
 
 
 def short_label(name, taken=()):
-    """A group's button label from its name, the user's way: the first word's
+    """A group's button label from its name: the first word's
     first letter, its next consonant and its last consonant (scene packs ->
     [scn], chill -> [chl], romance -> [rmc], atmospheric -> [atc]). Words of up
     to 4 letters stay whole. A label in `taken` gets a number instead."""
@@ -153,8 +151,8 @@ _BAR_H = 21   # bar height used only by the standalone VideoPlayerWindow
 log = logging.getLogger(__name__)
 
 # Filter button order. [loop] must stay last (it cycles through the rest).
-# Settings store the filter by NAME; LEGACY_FILTER_LABELS maps the index that
-# versions <= 1.1.12 saved, so a saved [loop] doesn't become a new filter.
+# Settings store the filter by NAME; LEGACY_FILTER_LABELS maps an index
+# from old settings, so a saved [loop] doesn't become a new filter.
 FILTER_LABELS = ["[F]", "[bw]", "[vhs]", "[mos]", "[asc]", "[crt]", "[srt]",
                  "[glt]", "[thm]", "[nv]", "[gb]", "[dot]", "[toon]", "[ech]",
                  "[1bit]", "[p8]", "[ansi]", "[slit]", "[eng]",
@@ -367,7 +365,7 @@ class VideoPanel(QWidget):
         self._bad = {}            # video id -> until when it is passed over (it could not be loaded)
         self._fail_streak = 0     # consecutive failed resolves of the *current* video
         self._render_scale = 1.0  # on-screen pixels per base pixel (window scale x DPR)
-        self._inverted = False    # 313 egg inversion: frames and letterbox inverted
+        self._inverted = False    # inversion: frames and letterbox inverted
 
         # Timing diagnostics
         self._t_source        = None   # monotonic time of last setSource()
@@ -522,7 +520,7 @@ class VideoPanel(QWidget):
         self._ascii_font.setPixelSize(5)   # natural render size — will be scaled to panel
         self._ascii_nat_w  = 0             # natural pixmap width (computed on first start)
         self._ascii_nat_h  = 0
-        self._ascii_color  = QColor(255, 255, 255)  # follows visualizer [C] color
+        self._ascii_color  = QColor(255, 255, 255)  # set_ascii_color
         self._ascii_frames = None
         self._ascii_idx    = 0
         self._ascii_timer  = QTimer(self)
@@ -538,7 +536,7 @@ class VideoPanel(QWidget):
         self._player.errorOccurred.connect(self._on_player_error)
 
     def set_inverted(self, inverted):
-        """313 easter egg: invert every frame (and the letterbox) while on."""
+        """Invert every frame (and the letterbox) while on."""
         self._inverted = bool(inverted)
         self._render.set_fill(Qt.GlobalColor.white if self._inverted else Qt.GlobalColor.black)
 
@@ -627,7 +625,7 @@ class VideoPanel(QWidget):
         self._ascii_label.setPixmap(self._render_ascii_frame(self._ascii_frames[self._ascii_idx]))
 
     def set_ascii_color(self, hex_color):
-        """Called when the visualizer [C] color changes. None = default white."""
+        """The colour of the ASCII clip. None = white."""
         self._ascii_color = QColor(hex_color) if hex_color else QColor(255, 255, 255)
 
     def _render_ascii_frame(self, text):
@@ -773,8 +771,8 @@ class VideoPanel(QWidget):
 
     def set_groups(self, saved, legacy_links=None):
         """Restore the saved groups. Bad entries are dropped, labels made unique;
-        [all] always comes first. `legacy_links` ({label: link}, saved by the
-        first group build) fills the default groups when nothing newer is saved."""
+        [all] always comes first. `legacy_links` ({label: link}, from
+        old settings) fills the default groups when nothing newer is saved."""
         groups = self._default_groups()
         if isinstance(saved, list):
             groups = groups[:1]
@@ -1151,7 +1149,7 @@ class VideoPanel(QWidget):
         if old_dev is not None:
             # closed once the player reports the new source's status: closing
             # it while the backend was still loading from it (quick [>] [>]
-            # presses) could block the GUI thread for good (TwistedPair)
+            # presses) could block the GUI thread for good
             self._retired_devs.append(old_dev)
             self._retire_timer.start()
         self._next_source = (video_id, url)   # quick switches: only the last one is set
@@ -1477,7 +1475,7 @@ class VideoPanel(QWidget):
         self._hide_timer.start(1500)
 
     def on_beat(self, ev):
-        """A beat event from beat_tracker (relayed by MainWindow): BeatFX picks
+        """A beat event from beat_tracker (relayed by the controller): BeatFX picks
         the reaction from what kind of hit it is."""
         if not self._beat_on:
             return
@@ -1551,7 +1549,7 @@ class VideoPanel(QWidget):
             if self._beat_on and after:
                 img = self._beat_fx.render(img, k)
 
-        # 313 inversion last. The pulse's contrast pop and RGB split are
+        # Inversion last. The pulse's contrast pop and RGB split are
         # symmetric, and its dark vignette turns light here, so the pulse
         # still looks the same in normal and inverted mode.
         if self._inverted:

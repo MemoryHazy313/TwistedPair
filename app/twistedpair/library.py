@@ -11,7 +11,7 @@ What the Web API allows this app (probed 2026-11-11):
 - /me/playlists answers a page of 50 with no items at all (but the right
   "total", seen 2026-11-15; 10 and 20 work): it is read 20 at a time, and
   an empty page that claims items is an error, never an empty list (the
-  refresh had saved "0 playlists" over the user's 11).
+  refresh had saved "0 playlists" over the real ones).
 - Batch lookups (/tracks?ids, /artists?ids) and the old .../contains checks
   are refused; /me/library/contains?uris= works, and so do PUT/DELETE
   /me/library?uris= for liking tracks, saving albums and following artists.
@@ -20,14 +20,14 @@ What the Web API allows this app (probed 2026-11-11):
   reorder, remove {"items": [{uri}]}; removal takes every copy of the track).
 - /browse/new-releases is refused (403): new releases come from one
   /artists/{id}/albums call per followed artist (newest first), once a day.
-  Asking for all 54 followed artists in 27 s (one per 0.5 s) hit 429 and the
+  Asking for some 50 followed artists at one per 0.5 s hit 429 and the
   limit lasted minutes (2026-11-11), so it is one artist every RELEASE_STEP
   seconds, and a 429 pauses the job (RATE_PAUSE or Spotify's Retry-After).
 - A long 429 (seen: 15 hours, 2026-11-11) is remembered per endpoint by
   WebAPI, which then refuses without asking until it ends; the library
   refresh asks for one item per list first and re-reads only what changed.
 - /me/top/tracks|artists work (50 max) but are not used: they rank by Spotify's taste
-  score, not by plays (dropped 2026-11-11; the Top page counts the play log).
+  score, not by plays (the Top page counts the play log).
 """
 
 import contextlib
@@ -49,7 +49,7 @@ log = logging.getLogger(__name__)
 REFRESH_EVERY = 600          # seconds between background refreshes of the library
 # A refresh first asks one small page per list (its size and newest entry)
 # and re-reads only the lists that changed: about 4 requests every 10 minutes
-# instead of about 17 (615 liked songs are 13 pages). Everything is re-read
+# instead of about 17 (600 liked songs are 12 pages). Everything is re-read
 # anyway this often (a reorder or an edit elsewhere keeps the size and top).
 FULL_REFRESH_EVERY = 6 * 3600
 SEARCH_LIMIT = 10            # the most this app may ask for per search / artist-albums page
@@ -58,11 +58,11 @@ ARTIST_TRACK_PAGES = 2       # search pages used to build an artist's track list
 KINDS = ("liked", "playlists", "albums", "artists")
 RELEASES_EVERY = 86400       # seconds between checks of one artist's releases (a new follow: soon)
 RELEASES_DAYS = 60           # how far back a release still counts as new
-RELEASE_STEP = 120           # seconds between two artists' checks: 54 artists take about 2 hours a day
+RELEASE_STEP = 120           # seconds between two artists' checks: 60 artists take 2 hours a day
 RATE_PAUSE = 600             # seconds the job stops after a 429 (longer if Spotify asks)
 # Opening a playlist read it whole from Spotify every time: one request for the
 # playlist and one per 50 songs, about 0.35 s each (3 to 10 requests, 1 to 4 s
-# for the user's lists). The songs are kept by the playlist's snapshot_id (it
+# for ordinary lists). The songs are kept by the playlist's snapshot_id (it
 # changes with every edit), so an open shows the kept copy at once and asks
 # only for the playlist; the songs are read again only when it changed. The
 # playlists this app may list are read ahead in the background, one every
@@ -1237,8 +1237,8 @@ class Library:
 
     def _expect(self, kind: str, delta: int, items: list) -> None:
         """The fingerprint Spotify's list has after a change made here, so the
-        next refresh need not read the whole list again for it (615 liked
-        songs are 13 requests). None in place of Spotify's time stamp, which
+        next refresh need not read the whole list again for it (600 liked
+        songs are 12 requests). None in place of Spotify's time stamp, which
         is not known; anything unsure and the list is read again."""
         known = self.fingerprints.pop(kind, None)
         top = items[0] if items else {}

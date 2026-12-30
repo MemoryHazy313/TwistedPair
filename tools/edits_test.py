@@ -2,7 +2,7 @@
 window side (gui/edits.py, undo.py), the real background player (daemon.py's
 routes, library.py, playqueue.py) and a pretended Spotify in one process.
 
-First each trouble the trial found, one by one. Then random sequences:
+First known troubles, one by one. Then random sequences:
 playlists with a song twice, episodes, files from the PC and songs Spotify
 does not take; every request may be refused, get no answer (made or not), or
 the player ends in the middle of it; the phone changes the list between any
@@ -40,7 +40,7 @@ from twistedpair.webapi import WebAPIError  # noqa: E402
 
 ROUNDS = int(sys.argv[1]) if len(sys.argv) > 1 else 600
 FIRST = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-if ROUNDS > 1200:       # about 1 MB stays in use per round: three runs of 3000 took the whole PC's memory
+if ROUNDS > 1200:       # about 1 MB stays in use per round: longer runs can fill the PC's memory
     sys.exit("At most 1200 rounds in one run (1.2 GB). For more, run it again with a later first round: 1200 1200, "
              "1200 2400, one after the other.")
 TRACE = False                           # one round alone: every request is printed
@@ -438,9 +438,9 @@ def P(w, pid="p"):
     return next(x for x in w.library.data["playlists"] if x["id"] == pid)
 
 
-# ==================== what the trial found, one by one ====================
+# ==================== known troubles, one by one ====================
 
-# #1, #20, #77: closing
+# closing
 s, pl, w, page = setup(of(1, 2, 3, 2, 4))
 w.remove_from_playlist(page, [page.model.tracks[1]])
 for x in (5, 6, 7):
@@ -448,7 +448,7 @@ for x in (5, 6, 7):
 real_events = undo.QCoreApplication.processEvents
 undo.QCoreApplication = SimpleNamespace(processEvents=lambda *a: (pl.deliver(), app.processEvents()))
 done = w.changes.finish(5)
-check("#1 #20 #77 closed at once: everything the screen showed is done, the other copy too", done
+check("closed at once: everything the screen showed is done, the other copy too", done
       and s.uris() == of(1, 3, 2, 4, 5, 6, 7), s.uris())
 w.add_to_playlist(P(w), [track(8)])
 pl.deliver = lambda n=1: None
@@ -462,12 +462,12 @@ gmain.say_unsent(SimpleNamespace(closing=False, flash=lambda text, kind: told_la
 check("...the next start says so, once", len(told_later) == 1 and "Added Song 8 to p" in told_later[0], told_later)
 undo.QCoreApplication = SimpleNamespace(processEvents=real_events)
 
-# #2, #31: one of two copies, the second request refused
+# one of two copies, the second request refused
 s, pl, w, page = setup(of(1, 2, 3, 2, 4))
 s.plan.extend([None, None, 429])
 w.remove_from_playlist(page, [page.model.tracks[1]])
 pl.settle(w)
-check("#2 #31 the other copy cannot be put back now: the change stands, that is said, undo is there",
+check("the other copy cannot be put back now: the change stands, that is said, undo is there",
       s.uris() == of(1, 3, 4) and len(w.changes.done) == 1 and any("other copy" in x for x in w.said), w.said)
 pl.fresh()
 pl.lib.settle()
@@ -485,12 +485,12 @@ pl.settle(w)
 check("...undo at once, with the copy still out: it goes back first, then the song", s.uris() == of(1, 2, 3, 2, 4)
       and agree(s, pl, page), s.uris())
 
-# #3, #19, #75: undo of an add to a playlist that is not open
+# undo of an add to a playlist that is not open
 s, pl, w, _page = setup(of(1, 2, 3), opened=False)
 pl.lib.playlist("p")
 w.add_to_playlist(P(w), [track(2)])
 pl.settle(w)
-check("#3 #19 #75 a playlist that is not open and has the song says so, and nothing is added", s.uris() == of(1, 2, 3)
+check("a playlist that is not open and has the song says so, and nothing is added", s.uris() == of(1, 2, 3)
       and w.said[-1] == "Already in p" and not w.changes.done, w.said)
 pl.lib.forget_playlist("p")
 w.add_to_playlist(P(w), [track(2), track(4)])
@@ -512,10 +512,10 @@ w2.changes.take_back()
 pl.settle(w2)
 check("...and the undo of the one that added nothing takes nothing out", s.uris() == of(1, 2, 3, 7), s.uris())
 
-# #35
+# songs left out of a drop
 s, pl, w, page = setup(of(1, 2, 3))
 w.add_to_playlist(P(w), [track(2), track(3), track(9)])
-check("#35 songs left out of a drop are mentioned, but not in the name of the undo", w.said[-1]
+check("songs left out of a drop are mentioned, but not in the name of the undo", w.said[-1]
       == "Added 1 song to p, 2 were there already" and w.changes.done[-1].label == "Added 1 song to p", w.said)
 pl.settle(w)
 
@@ -524,14 +524,14 @@ pl.settle(w)
 check("...a song chosen twice (History has it as often as it played) goes in once", s.uris() == of(1, 2, 3, 9, 11, 12)
       and w.said[-1] == "Added 2 songs to p, 1 was there already" and agree(s, pl, page), (s.uris(), w.said[-1]))
 
-# #4, #21: an undo that is refused
+# an undo that is refused
 s, pl, w, page = setup(of(1, 2, 3, 4, 5, 6, 7, 8))
 w.remove_from_playlist(page, [page.model.tracks[i] for i in (1, 3, 5)])
 pl.settle(w)
 s.plan.extend([None, None, 429])                    # the look, the first song, the second refused
 w.changes.take_back()
 pl.settle(w)
-check("#4 an undo that stops half way stays undoable and says so", s.uris() == of(1, 2, 3, 5, 7, 8)
+check("an undo that stops half way stays undoable and says so", s.uris() == of(1, 2, 3, 5, 7, 8)
       and len(w.changes.done) == 1 and "not back" in w.said[-1] and agree(s, pl, page), (s.uris(), w.said[-1:]))
 w.changes.take_back()
 pl.settle(w)
@@ -543,18 +543,18 @@ s.trouble = lambda method: 403 if method == "POST" else None
 w.changes.take_back()
 pl.settle(w)
 s.trouble = lambda method: None
-check("#21 an undo that did nothing: the song is still out on screen, and undo is there again",
+check("an undo that did nothing: the song is still out on screen, and undo is there again",
       s.uris() == of(1, 3, 5, 7, 8) and agree(s, pl, page) and len(w.changes.done) == 1 and w.changes.can_try_again
       and w.wrong[-1].startswith("Undo: removed"), w.wrong)
 w.changes.try_again()
 pl.settle(w)
 check("...try again does it", s.uris() == of(1, 2, 3, 4, 5, 6, 7, 8) and agree(s, pl, page), s.uris())
 
-# #5: a file from this PC among them
+# a file from this PC among them
 s, pl, w, page = setup(of(1, F + "x", 2, 3))
 w.answer_yes = False
 w.remove_from_playlist(page, page.model.tracks[:3])
-check("#5 a file from this PC: asked first, and no means nothing happens", w.asked and "No app can put" in w.asked[0][1]
+check("a file from this PC: asked first, and no means nothing happens", w.asked and "No app can put" in w.asked[0][1]
       and not pl.jobs, w.asked)
 w.answer_yes = True
 w.remove_from_playlist(page, page.model.tracks[:3])
@@ -581,14 +581,14 @@ check("...a file that was moved and then removed does not stand in the way of ol
       and not w.changes.done and any(x.startswith("Nothing to move back: Song x is not") for x in w.said)
       and agree(s, pl, page), (s.uris(), w.said, w.wrong))
 
-# #6, #78: a change that builds on a refused one
+# a change that builds on a refused one
 s, pl, w, page = setup(of(1, 2, 3, 4, 5, 6))
 s.plan.extend([None, 429])
 w.remove_from_playlist(page, [page.model.tracks[0]])
 w.move_in_playlist(page, [0], 5)
 w.like([track(3)])
 pl.settle(w)
-check("#6 #78 what was built on a refused change is not sent, goes back too, and is named", s.uris() == of(1, 2, 3, 4, 5, 6)
+check("what was built on a refused change is not sent, goes back too, and is named", s.uris() == of(1, 2, 3, 4, 5, 6)
       and agree(s, pl, page) and "moved Song 2" in w.wrong[-1], (s.uris(), w.wrong))
 check("...another change made meanwhile is", s.saved == of(3) and [c.label for c in w.changes.done] == ["Liked Song 3"],
       s.saved)
@@ -602,13 +602,13 @@ pl.settle(w)
 check("...two removals, the first refused, the second undone meanwhile: nothing has moved", s.uris() == of(1, 2, 3, 4, 5, 6)
       and agree(s, pl, page), s.uris())
 
-# #7: changed on the phone
+# changed on the phone
 s, pl, w, page = setup(of(1, 2, 3, 4, 5, 6))
 s.lists["p"].insert(0, s.entry(T + "50"))
 s.bump("p")
 w.move_in_playlist(page, [4], 0)
 pl.settle(w)
-check("#7 the phone put a song on top: the song that was meant is moved", s.uris() == of(50, 5, 1, 2, 3, 4, 6)
+check("the phone put a song on top: the song that was meant is moved", s.uris() == of(50, 5, 1, 2, 3, 4, 6)
       and agree(s, pl, page), s.uris())
 w.changes.take_back()
 pl.settle(w)
@@ -636,14 +636,14 @@ pl.settle(w)
 check("...a song that is gone there: refused as changed, and read again", "changed elsewhere" in w.wrong[-1]
       and agree(s, pl, page) and not any(t["uri"] == T + "1" for t in page.model.tracks), w.wrong)
 
-# #9: a copy edited within 30 s of being read
+# a copy edited within 30 s of being read
 s, pl, w, page = setup(of(1, 2, 3, 4, 5))
 w.page.load(None)                                   # opened again: the copy is seen to be right
 pl.settle(w)
 s.lists["p"][0], s.lists["p"][4] = s.lists["p"][4], s.lists["p"][0]
 s.bump("p")
 pl.lib.add_items("p", of(9), [track(9)])            # as the terminal app does: no look first
-check("#9 (the kept copy is wrong now, as before)", kept(pl)[0][1] != s.uris()[0])
+check("(the kept copy is wrong now, as before)", kept(pl)[0][1] != s.uris()[0])
 w.page.load(None)
 pl.settle(w)
 w.move_in_playlist(page, [0], 3)
@@ -662,12 +662,12 @@ w.page.load(None)
 pl.settle(w)
 check("...once, not every time", len(s.calls) == 1, s.calls)
 
-# #10: more than 100 songs
+# more than 100 songs
 s, pl, w, _page = setup(of(500), opened=False)
 s.plan.extend([None, None, None, None, 429])        # read, look, first hundred, then no
 w.add_to_playlist(P(w), [track(x) for x in range(1000, 1250)])
 pl.settle(w)
-check("#10 250 songs, the second hundred refused: it says how many are in", len(s.lists["p"]) == 101
+check("250 songs, the second hundred refused: it says how many are in", len(s.lists["p"]) == 101
       and "100 of 250 songs were added to p" in w.said[-1] and w.changes.can_try_again, (len(s.lists["p"]), w.said[-1:]))
 w.changes.try_again()
 pl.settle(w)
@@ -676,13 +676,13 @@ w.changes.take_back()
 pl.settle(w)
 check("...and undo takes all of them out", s.uris() == of(500), len(s.lists["p"]))
 
-# #15, #85, #28: a new playlist
+# a new playlist
 s, pl, w, _page = setup(of(1), opened=False)
 made, failures = [], []
 s.plan.extend([None, None, 429])                    # made, looked at, songs refused
 w.new_playlist([track(1), track(2)], "Mix", made=made.append, failed=failures.append)
 pl.settle(w)
-check("#15 #85 made, its songs refused: said as it is, one playlist, undo is there", s.names["new1"] == "Mix"
+check("made, its songs refused: said as it is, one playlist, undo is there", s.names["new1"] == "Mix"
       and s.uris("new1") == [] and "Mix was made, but" in w.said[-1] and made and not failures and len(w.changes.done) == 1
       and P(w, "new1")["total"] == 0, (w.said[-1:], w.wrong))
 w.changes.try_again()
@@ -695,7 +695,7 @@ w.changes.make_again()
 w.changes.take_back()
 w.changes.make_again()
 pl.settle(w)
-check("#28 redo brings the same playlist back", s.library_ids == ["new1", "p"] and P(w, "new1")["total"] == 2, s.library_ids)
+check("redo brings the same playlist back", s.library_ids == ["new1", "p"] and P(w, "new1")["total"] == 2, s.library_ids)
 w.add_to_playlist(P(w, "new1"), [track(5)])
 pl.settle(w)
 w.changes.take_back(), w.changes.take_back(), w.changes.make_again(), w.changes.make_again()
@@ -707,13 +707,13 @@ pl.settle(w)
 check("...an answer that got lost: the playlist is found, not made twice", list(s.names.values()).count("Once") == 1
       and s.uris(made[-1]["id"]) == of(3), s.names)
 
-# #16: no answer in time
+# no answer in time
 s, pl, w, page = setup(of(1, 2, 3))
 lost = deque(["after", "before", "after"])
 pl.lose = lambda: lost.popleft() if lost else None
 w.add_to_playlist(P(w), [track(x) for x in range(20, 25)])
 pl.settle(w)
-check("#16 the window hears nothing in time: it asks what became of it, and nothing is there twice",
+check("the window hears nothing in time: it asks what became of it, and nothing is there twice",
       s.uris() == of(1, 2, 3, *range(20, 25)) and agree(s, pl, page) and not w.wrong, (s.uris(), w.wrong))
 pl.lose = lambda: "before"
 w.add_to_playlist(P(w), [track(30)])
@@ -725,17 +725,17 @@ w.changes.try_again()
 pl.settle(w)
 check("...which does", s.uris()[-1] == T + "30" and s.uris().count(T + "30") == 1 and len(w.changes.done) == 2, s.uris())
 
-# #84: an episode among them
+# an episode among them
 s, pl, w, page = setup([E + "e", *of(1, 2, 3, 4, 5)])
 w.remove_from_playlist(page, [page.model.tracks[0]])
-check("#84 the places follow a change at once, the episode counted", shown(page) == [(i + 1, T + str(i + 2)) for i in range(4)],
+check("the places follow a change at once, the episode counted", shown(page) == [(i + 1, T + str(i + 2)) for i in range(4)],
       shown(page))
 w.move_in_playlist(page, [0], 3)
 pl.settle(w)
 check("...a quick second change moves the song that was meant", s.uris() == [E + "e", *of(3, 4, 2, 5)]
       and agree(s, pl, page), s.uris())
 
-# #88: the page read again under an open menu
+# the page read again under an open menu
 s, pl, w, page = setup(of(1, 2, 3))
 picked = page.model.tracks[1]
 s.lists["p"].insert(0, s.entry(T + "9"))
@@ -744,16 +744,16 @@ w.page.load(None)
 pl.settle(w)
 w.remove_from_playlist(page, [picked])
 pl.settle(w)
-check("#88 the song the menu was opened on goes, although the page was read again", s.uris() == of(9, 1, 3), s.uris())
+check("the song the menu was opened on goes, although the page was read again", s.uris() == of(9, 1, 3), s.uris())
 w.remove_from_playlist(page, [picked])
 check("...and one that is gone is said to be", w.said[-1] == "That song is not there any more", w.said[-1])
 
-# #8: another login
+# another login
 w.add_to_playlist(P(w), [track(40)])
 w.forget_account()
 pl.settle(w)
 w.changes.take_back()
-check("#8 after another login there is nothing to undo, and nothing is on its way", not w.changes.done and not w.changes.undone
+check("after another login there is nothing to undo, and nothing is on its way", not w.changes.done and not w.changes.undone
       and not w.changes.busy and not w.kept_rows and not w.changes.waiting)
 
 # ---------- the second look: what the first round of fixes left ----------
@@ -908,12 +908,12 @@ pl.settle(w)
 check("the add card's tick taken away: every copy goes, undo puts each back in its place", gone == of(1, 3)
       and s.uris() == of(1, 2, 3, 2) and P(w)["total"] == 4, (gone, s.uris(), P(w)["total"]))
 
-# #32: the songs of one's own playlists
+# the songs of one's own playlists
 s, pl, w, page = setup(of(1, 2, 1), others=[("q", of(1, 5))])
 pl.lib.playlist("q")
 got = pl.ask("GET", "/api/library/in_playlists")
 n = got["updated"]
-check("#32 the songs of one's own playlists, each once per playlist, without asking Spotify",
+check("the songs of one's own playlists, each once per playlist, without asking Spotify",
       sorted((t["playlist"], t["uri"]) for t in got["items"]) == sorted([("p", T + "1"), ("p", T + "2"), ("q", T + "1"),
                                                                          ("q", T + "5")])
       and n == pl.lib.state()["changed"]["in_playlists"], got["items"])
@@ -948,7 +948,7 @@ w.like([track(2), track(3)])
 check("an unlike takes the rows out", order() == ["1", "4"])
 w.changes.take_back()
 pl.settle(w)
-check("#33 liked again they are on top, at once and at Spotify, and the words say so", order() == ["2", "3", "1", "4"]
+check("liked again they are on top, at once and at Spotify, and the words say so", order() == ["2", "3", "1", "4"]
       and s.saved == of(2, 3, 1, 4) and w.said[-1] == "Liked again: 2 songs, they are now first in Liked Songs", (order(), w.said[-1]))
 s.trouble = lambda method: 429
 w.like([track(9)])
@@ -966,7 +966,7 @@ likes(*range(100, 300))
 s.calls.clear()
 w.like([track(x) for x in range(100, 300)])
 pl.settle(w)
-check("#79 200 songs unliked are 5 requests, not 200", len(s.calls) == 5 and not s.saved and not order(), len(s.calls))
+check("200 songs unliked are 5 requests, not 200", len(s.calls) == 5 and not s.saved and not order(), len(s.calls))
 w.changes.take_back()
 pl.settle(w)
 check("...and undone in 5", len(s.calls) == 10 and s.saved == of(*range(100, 300)) and order()[0] == "100", len(s.calls))
@@ -1039,7 +1039,7 @@ entry = w.queue_mine()[1]
 play()
 w.queue_remove([entry])
 pl.settle(w)
-check("#13 #88 the queue moved on under the menu: the song it was opened on goes", names() == ["3", "4"] == seen(), names())
+check("the queue moved on under the menu: the song it was opened on goes", names() == ["3", "4"] == seen(), names())
 w.changes.take_back()
 pl.settle(w)
 check("...and comes back before the same song", names() == ["2", "3", "4"] == seen(), names())
@@ -1050,7 +1050,7 @@ check("...one that has played is said to have", names() == ["4"] and "It has pla
 queue(1, 2, 3, look=False)
 w.queue_clear()
 pl.settle(w)
-check("#23 #74 a queue never looked at is cleared as it is", names() == [] and w.said[-1] == "Cleared the queue, 3 songs", w.said)
+check("a queue never looked at is cleared as it is", names() == [] and w.said[-1] == "Cleared the queue, 3 songs", w.said)
 queue(1, 2, 3, 4)
 play(2)
 w.queue_clear()
@@ -1070,7 +1070,7 @@ pl.settle(w)
 play()
 w.changes.take_back()
 pl.settle(w)
-check("#24 the moved song has played: undo moves nobody else and says so", names() == ["1", "2", "3"] == seen()
+check("the moved song has played: undo moves nobody else and says so", names() == ["1", "2", "3"] == seen()
       and "Too late" in w.said[-1], (names(), w.said[-1:]))
 queue("A", "B", "C", "D", "E")
 w.queue_move([1, 2], 5)
@@ -1079,7 +1079,7 @@ was = names()
 play()
 w.changes.take_back()
 pl.settle(w)
-check("#76 two moved songs go back after the next one started", was == ["A", "D", "E", "B", "C"]
+check("two moved songs go back after the next one started", was == ["A", "D", "E", "B", "C"]
       and names() == ["B", "C", "D", "E"] == seen(), (was, names()))
 queue(1, 2)
 w.queue_songs([track(7)])
@@ -1107,13 +1107,13 @@ pl.lose = lambda: queue_ends.pop() if queue_ends else None
 queue_ends = ["ends after"]
 w.queue_songs([track(7), track(8)])
 pl.settle(w)
-check("#16 the player ends after a change to the queue, before the window hears of it: the songs are in once",
+check("the player ends after a change to the queue, before the window hears of it: the songs are in once",
       names() == ["1", "2", "7", "8"] == seen() and not queue_ends, (names(), seen()))
 w.changes.take_back()
 pl.settle(w)
 check("...and undo takes them out", names() == ["1", "2"] == seen(), names())
 
-# ---------- the second code review (2026-12-30) ----------
+# ---------- more corner cases ----------
 s, pl, w, page = setup(of(1, 2, 3), opened=False)
 known = w.library.data["in_playlists"] = [{**track(n), "playlist": "p"} for n in (1, 2, 3)]      # as last read
 w.take_out("p", "p", None, [track(2)])

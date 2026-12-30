@@ -7,16 +7,16 @@ A video is streamed straight out of the pack through a QIODevice; no plain
 video is ever written to disk. This keeps casual copying out, nothing more: the
 app has to unscramble its own packs, so a determined programmer could too.
 
-Built by make_pack.py into packs\\NAME.sspk; build.bat bundles packs\\*.sspk into
-the exe. A group plays a pack when its link is "pack:NAME"; a video in it has the
+Packs are read from the "packs" folder (NAME.sspk). The tool that builds them is
+not part of this repository. A group plays a pack when its link is "pack:NAME"; a video in it has the
 id "pack:NAME/VIDEO" (stable across rebuilds, so favourites survive).
 
 Layout:  b"SSPK" | version (1 byte) | 3 reserved | index length (uint32 LE) |
          index (JSON, scrambled) | the videos (scrambled), at absolute offsets.
 Every byte at file position p is XORed with KEY[p % len(KEY)].
 
-Scrambled bytes are opaque to antivirus, and a pack file can come from
-anywhere it was copied from, so a pack is checked before anything in it
+A virus scanner cannot look inside a pack, and a pack file can come from
+anywhere, so a pack is checked before anything in it
 reaches the media decoder: every
 entry must lie inside the file, after the index, and a video must start as
 an MP4 does (an "ftyp" box). Anything else is refused, not played.
@@ -38,7 +38,7 @@ VERSION = 1
 EXT = ".sspk"
 _HEADER = 12
 
-# The scramble key: fixed, so packs built anywhere play everywhere.
+# The scramble key: fixed, so packs built anywhere play everywhere (changing the text would break them).
 KEY = np.frombuffer(b"".join(hashlib.sha256(b"songsync video pack %d" % i).digest()
                              for i in range(128)), np.uint8)          # 4096 bytes
 
@@ -135,7 +135,7 @@ class PackedVideo(QBuffer):
     MB), handed to the player as a plain C++ buffer. Read piece
     by piece through a Python QIODevice; with the media backend's reader
     thread calling back into Python, setting a new source while it read
-    could deadlock the GUI thread (TwistedPair, 2026-11-12). Nothing is
+    could deadlock the GUI thread. Nothing is
     written to disk."""
 
     def __init__(self, path, start, size):
