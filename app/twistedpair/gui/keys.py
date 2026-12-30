@@ -8,6 +8,7 @@ same keys walk it.
 """
 
 import logging
+import sys
 import tomllib
 
 from PySide6.QtCore import QEvent, Qt
@@ -18,6 +19,8 @@ from shiboken6 import isValid
 from .. import config, keylayout
 
 log = logging.getLogger(__name__)
+
+SCAN_FROM = 0 if sys.platform == "win32" else 8     # X11 and Wayland count the same codes from 8
 
 # The terminal UI's keymap, copied so the Qt UI does not import Textual.
 DEFAULT_KEYMAP = {
@@ -117,7 +120,7 @@ def key_name(event) -> str:
         if shift and name in ("left", "right", "up", "down"):
             return f"shift+{name}"
         return name
-    pair = keylayout.US_SCAN.get(event.nativeScanCode())
+    pair = keylayout.US_SCAN.get(event.nativeScanCode() - SCAN_FROM)
     if pair:
         plain, shifted = pair
         if ctrl:

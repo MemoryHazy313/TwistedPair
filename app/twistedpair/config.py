@@ -1,5 +1,5 @@
-"""Paths and settings. Everything the app owns lives under %APPDATA%\\TwistedPair
-(TWISTEDPAIR_HOME overrides it: tests keep their files apart)."""
+"""Paths and settings. Everything the app owns lives under %APPDATA%\\TwistedPair, on
+Linux ~/.local/share/twistedpair (TWISTEDPAIR_HOME overrides it: tests keep their files apart)."""
 
 import contextlib
 import hashlib
@@ -12,8 +12,11 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-APP_DIR = Path(os.environ.get("TWISTEDPAIR_HOME") or (Path(os.environ.get("APPDATA", str(Path.home())))
-                                                       / "TwistedPair"))
+if sys.platform == "win32":
+    _home = Path(os.environ.get("APPDATA", str(Path.home()))) / "TwistedPair"
+else:
+    _home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "twistedpair"
+APP_DIR = Path(os.environ.get("TWISTEDPAIR_HOME") or _home)
 CONFIG_FILE = APP_DIR / "config.json"
 CONFIG_BACKUP = APP_DIR / "config.json.bak"   # the last good file: read when config.json is missing or broken
 CONFIG_LOCK = APP_DIR / "config.lock"         # held while the file is read, changed and written

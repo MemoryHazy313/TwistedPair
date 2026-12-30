@@ -16,6 +16,7 @@ the controls: a widget for each name and note made 153 of them, and a new
 theme restyled every one.
 """
 
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QPointF, QRect, QSize, Qt, QTimer, Signal
@@ -24,6 +25,8 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QLabel
                                QWidget)
 
 from .. import config, themes
+from ..errors import BROWSER_FILES
+from ..shell import BROWSER_EXES
 from . import theme as thememod
 from .dialogs import LEFT_MIDDLE, AskCard, ChoiceCard, breakable, colours_of, wrapped
 from .panes import LAYOUTS
@@ -31,10 +34,11 @@ from .nowplaying import make_button
 from .pages import Page, RowDelegate
 
 LAYOUT_NAMES = LAYOUTS
-MOTIONS = [("windows", "as Windows", "what Windows' own Animation effects switch says"),
+MOTIONS = [("windows", "as Windows" if sys.platform == "win32" else "usual", "what Windows' own Animation effects switch says"
+            if sys.platform == "win32" else "lists glide, lyrics slide"),
            ("full", "full", "lists glide, lyrics slide, pages fold"),
            ("less", "less", "everything changes at once")]
-BROWSERS = ("brave.exe", "chrome.exe")          # the ones that can play Spotify out of sight (shell.py)
+WINDOWS = sys.platform == "win32"
 OFF_AT_FIRST = {"on_top", "notify_song_change", "start_with_windows"}       # the other switches start as on
 NAME, VALUE, NOTE = 21, 19, 25          # the columns, in letters (the last: at least the longest note)
 
@@ -496,7 +500,7 @@ class SettingsPage(Page):
         self.heading("Playback")
         self.text("device_name", "Device name", self.ask_device_name, "this PC, in Spotify")
         self.spin("volume_step", "Volume step", 1, 25, " %", (1, 2, 5, 10, 15, 20, 25), "per press of louder")
-        self.check("media_keys", "Media keys", "when off, Windows decides")
+        self.check("media_keys", "Media keys", "when off, Windows decides" if WINDOWS else "the desktop decides (MPRIS)")
         self.check("notify_song_change", "Notifications", "a new song while away")
         self.words("A new device name counts from the next start of the background player "
                    "(Quit in the tray, then open the app).")
@@ -509,7 +513,7 @@ class SettingsPage(Page):
         self.app_row = self.row("Spotify app", self.app_word)
 
         self.heading("System")
-        self.check("start_with_windows", "Start with Windows", "ready when you log in")
+        self.check("start_with_windows", "Start with Windows" if WINDOWS else "Start at login", "ready when you log in")
         self.browser_row = self.text("browser", "Browser", self.ask_browser, "plays the sound, unseen")
 
     # ---------- the columns ----------
@@ -693,11 +697,11 @@ class SettingsPage(Page):
             there = False
         if not there:
             return f"There is no file at {path}."
-        return "" if Path(path).name.lower() in BROWSERS else "That is not brave.exe or chrome.exe."
+        return "" if Path(path).name.lower() in BROWSER_EXES else f"That is not {BROWSER_FILES}."
 
     def ask_browser(self) -> None:
         w, old = self.controls["browser"], str(self.cfg.get("browser") or "")
-        text = AskCard.ask(self.window(), "Browser", "The path to brave.exe or chrome.exe. Empty: found by itself.",
+        text = AskCard.ask(self.window(), "Browser", f"The path to {BROWSER_FILES}. Empty: found by itself.",
                            old, check=self.no_browser, may_be_empty=True)
         if text is not None and self.clean_path(text) != old:
             path = self.clean_path(text)

@@ -9,6 +9,7 @@ Clipboard through ctypes (CF_UNICODETEXT); no extra packages.
 import ctypes
 import ctypes.wintypes as wt
 import re
+import sys
 
 KINDS = ("track", "album", "artist", "playlist", "show", "audiobook")
 _OPEN = re.compile(r"^(?:https?://)?open\.spotify\.com/(?:intl-[a-z]{2}(?:-[a-z]{2})?/)?"
@@ -44,24 +45,27 @@ def find_open_link(html: str):
 
 # ---------- the Windows clipboard ----------
 
-user32 = ctypes.WinDLL("user32", use_last_error=True)
-kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-user32.OpenClipboard.argtypes = [wt.HWND]
-user32.SetClipboardData.argtypes = [wt.UINT, wt.HANDLE]
-user32.SetClipboardData.restype = wt.HANDLE
-user32.GetClipboardData.argtypes = [wt.UINT]
-user32.GetClipboardData.restype = wt.HANDLE
-kernel32.GlobalAlloc.argtypes = [wt.UINT, ctypes.c_size_t]
-kernel32.GlobalAlloc.restype = wt.HGLOBAL
-kernel32.GlobalLock.argtypes = [wt.HGLOBAL]
-kernel32.GlobalLock.restype = ctypes.c_void_p
-kernel32.GlobalUnlock.argtypes = [wt.HGLOBAL]
-kernel32.GlobalFree.argtypes = [wt.HGLOBAL]
+if sys.platform == "win32":
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    user32.OpenClipboard.argtypes = [wt.HWND]
+    user32.SetClipboardData.argtypes = [wt.UINT, wt.HANDLE]
+    user32.SetClipboardData.restype = wt.HANDLE
+    user32.GetClipboardData.argtypes = [wt.UINT]
+    user32.GetClipboardData.restype = wt.HANDLE
+    kernel32.GlobalAlloc.argtypes = [wt.UINT, ctypes.c_size_t]
+    kernel32.GlobalAlloc.restype = wt.HGLOBAL
+    kernel32.GlobalLock.argtypes = [wt.HGLOBAL]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = [wt.HGLOBAL]
+    kernel32.GlobalFree.argtypes = [wt.HGLOBAL]
 CF_UNICODETEXT, GMEM_MOVEABLE = 13, 0x0002
 
 
 def copy_text(text: str) -> bool:
-    """Put text on the clipboard. False if the clipboard was busy."""
+    """Put text on the clipboard. False if the clipboard was busy (or on Linux, where the window does it through Qt)."""
+    if sys.platform != "win32":
+        return False
     data = (text + "\0").encode("utf-16-le")
     for _ in range(10):                         # another program may hold it for a moment
         if user32.OpenClipboard(None):
@@ -85,6 +89,8 @@ def copy_text(text: str) -> bool:
 
 def read_text():
     """The clipboard's text, or None (used by the tests)."""
+    if sys.platform != "win32":
+        return None
     if not user32.OpenClipboard(None):
         return None
     try:

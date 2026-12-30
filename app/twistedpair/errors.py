@@ -16,11 +16,13 @@ the last request arrived; the same request asked again finds out).
 """
 
 import math
+import sys
 import time
 
 KINDS = ("network", "login", "premium", "no_player", "wait", "refused", "gone", "spotify", "bad_request", "changed",
          "internal")
 
+BROWSER_FILES = "brave.exe or chrome.exe" if sys.platform == "win32" else "Brave or Chrome"
 WORDS = {
     # ---------- a request that failed: one per kind ----------
     "network": "No connection to Spotify. Check the internet connection.",
@@ -50,7 +52,7 @@ WORDS = {
     "not_a_link": "That is not a Spotify link.",
     "dead_link": "This link does not lead to a song, album, artist or playlist.",
     "bad_minutes": "Choose between 1 minute and 24 hours.",
-    "no_browser_there": "There is no brave.exe or chrome.exe at that path.",
+    "no_browser_there": f"There is no {BROWSER_FILES} at that path.",
     # ---------- the login ----------
     "login_cancelled": "You pressed Cancel on Spotify's page. Press log in to try again.",
     "login_failed": "Spotify did not finish the login. Press log in to try again.",
@@ -65,7 +67,7 @@ WORDS = {
     "autoplay": "The browser that plays the music kept the sound off. Press play again.",
     "auth": "Spotify did not accept the login of the player on this PC. Log in again.",
     "no_browser": "TwistedPair plays through Brave or Chrome, and neither was found. Install one of them, or choose "
-                  "its .exe in Settings.",
+                  + ("its .exe in Settings." if sys.platform == "win32" else "it in Settings."),
     "browser_failed": "The browser that plays the music did not start. Trying again by itself.",
     "not_ready": "The player on this PC lost its connection to Spotify. It comes back by itself.",
     "player_restarted": "The player had stopped answering and was started again. Press play to go on.",

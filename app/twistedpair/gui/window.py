@@ -20,6 +20,7 @@ undone (edits.Edits, undo.Changes). The menus are in menus.Menus; the finder
 
 import json
 import logging
+import sys
 import time
 from collections import OrderedDict, deque
 from urllib.parse import quote
@@ -3487,7 +3488,9 @@ class MainWindow(Edits, Menus, QMainWindow):
                             "one command from the app's folder.", "copy the command", "not now"):
             QGuiApplication.clipboard().setText(
                 r".venv\Scripts\python -m pip install --require-hashes --only-binary=:all: --no-deps "
-                r"-r app\requirements-video.lock")
+                r"-r app\requirements-video.lock" if sys.platform == "win32" else
+                ".venv/bin/python -m pip install --require-hashes --only-binary=:all: --no-deps "
+                "-r app/requirements-video-linux.lock")
             self.flash("The command is copied: paste it in a terminal in the app's folder, then open the app again")
 
     def action_toggle_video(self) -> None:

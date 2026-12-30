@@ -1,0 +1,48 @@
+# The Linux side on a real Ubuntu: setup as a user runs it, then the tests.
+name: Linux
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: What the system has to bring
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb x11-utils pulseaudio pulseaudio-utils libnotify-bin desktop-file-utils \
+            libxcb-cursor0 libxkbcommon-x11-0 libegl1 libgl1 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 fonts-dejavu-core
+      - name: Setup
+        run: ./setup.sh
+      - name: The menu entry
+        run: desktop-file-validate ~/.local/share/applications/twistedpair.desktop
+      - name: A sound server
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=test
+          pactl set-default-sink test
+      - name: The Linux side
+        run: xvfb-run -a .venv/bin/python tools/linux_test.py --all
+      - name: The window and the player on made-up data
+        if: always()
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONIOENCODING: utf-8
+        run: |
+          failed=""
+          for t in layouts gui_new gui_round2 visuals bar own theme shown extras dialogs palette rest steps player_review player_side queue quota history playlog config events lyrics links security; do
+            if timeout 400 .venv/bin/python -u "tools/${t}_test.py" > "$t.log" 2>&1; then echo "ok      $t ($(grep -c '^PASS' "$t.log"))"
+            else echo "::group::FAILED  $t ($(grep -c '^PASS' "$t.log") passed)"; grep -v '^PASS' "$t.log" | tail -40; echo "::endgroup::"; failed="$failed $t"; fi
+          done
+          [ -z "$failed" ] || { echo "failed:$failed"; exit 1; }

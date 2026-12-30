@@ -7,7 +7,10 @@ import threading
 import logging
 import math
 import numpy as np
-import pyaudiowpatch as pyaudio
+try:
+    import pyaudiowpatch as pyaudio
+except ImportError:             # Linux: the player's own stream only (linux/video/process_loopback.py)
+    pyaudio = None
 import wave
 import io
 import time
@@ -122,6 +125,8 @@ class AudioCapture:
 
     @staticmethod
     def _open_output_loopback():
+        if pyaudio is None:
+            return None
         pa = pyaudio.PyAudio()
         try:
             wasapi_info = pa.get_host_api_info_by_type(pyaudio.paWASAPI)

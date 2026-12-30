@@ -72,6 +72,8 @@ def main(argv=None) -> None:
     sub.add_parser("gui")                       # the desktop app (PySide6)
     sub.add_parser("video")                     # the video panel, its own process
     sub.add_parser("daemon")
+    if sys.platform != "win32":
+        sub.add_parser("tray")                  # the icon beside the clock, its own process (the daemon starts it)
     lg = sub.add_parser("login")
     lg.add_argument("--client-id")
     for name in ("status", "play", "pause", "toggle", "next", "prev", "devices", "log"):
@@ -88,6 +90,8 @@ def main(argv=None) -> None:
     cfg = config.load()
     port = int(cfg["port"])
 
+    if sys.platform != "win32" and a.cmd in (None, "ui"):       # the terminal UI is made for Windows Terminal
+        a.cmd = "open"
     if a.cmd in (None, "ui"):
         from .ui import main as ui_main
         ui_main(framed=bool(getattr(a, "framed", False)))
@@ -112,6 +116,9 @@ def main(argv=None) -> None:
             # an open window is brought forward instead (gui.main's single-instance check)
             from .gui.main import main as gui_main
             sys.exit(gui_main([sys.argv[0]]))
+    elif a.cmd == "tray":
+        from .trayicon import main as tray_main
+        sys.exit(tray_main())
     elif a.cmd == "daemon":
         from .daemon import main as daemon_main
         daemon_main()

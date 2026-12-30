@@ -28,24 +28,26 @@ the layout files, which needs nothing installed.
 
 import ctypes
 import ctypes.wintypes as wt
+import sys
 import unicodedata
 from functools import lru_cache
 
-user32 = ctypes.windll.user32
-user32.GetKeyboardLayoutList.argtypes = [ctypes.c_int, ctypes.POINTER(wt.HKL)]
-user32.GetKeyboardLayout.argtypes = [wt.DWORD]
-user32.GetKeyboardLayout.restype = wt.HKL
-user32.GetForegroundWindow.restype = wt.HWND
-user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.c_void_p]
-user32.GetWindowThreadProcessId.restype = wt.DWORD
-user32.ToUnicodeEx.argtypes = [wt.UINT, wt.UINT, ctypes.POINTER(ctypes.c_ubyte), wt.LPWSTR, ctypes.c_int,
-                               wt.UINT, wt.HKL]
-user32.MapVirtualKeyExW.argtypes = [wt.UINT, wt.UINT, wt.HKL]
-user32.MapVirtualKeyExW.restype = wt.UINT
-user32.GetKeyState.argtypes = [ctypes.c_int]
-user32.GetKeyState.restype = ctypes.c_short
-user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
-user32.GetAsyncKeyState.restype = ctypes.c_short
+if sys.platform == "win32":
+    user32 = ctypes.windll.user32
+    user32.GetKeyboardLayoutList.argtypes = [ctypes.c_int, ctypes.POINTER(wt.HKL)]
+    user32.GetKeyboardLayout.argtypes = [wt.DWORD]
+    user32.GetKeyboardLayout.restype = wt.HKL
+    user32.GetForegroundWindow.restype = wt.HWND
+    user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.c_void_p]
+    user32.GetWindowThreadProcessId.restype = wt.DWORD
+    user32.ToUnicodeEx.argtypes = [wt.UINT, wt.UINT, ctypes.POINTER(ctypes.c_ubyte), wt.LPWSTR, ctypes.c_int,
+                                   wt.UINT, wt.HKL]
+    user32.MapVirtualKeyExW.argtypes = [wt.UINT, wt.UINT, wt.HKL]
+    user32.MapVirtualKeyExW.restype = wt.UINT
+    user32.GetKeyState.argtypes = [ctypes.c_int]
+    user32.GetKeyState.restype = ctypes.c_short
+    user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+    user32.GetAsyncKeyState.restype = ctypes.c_short
 
 # US keyboard: scan code -> (unshifted, shifted). Scan codes name physical keys.
 US_SCAN = {**{0x02 + i: (str((i + 1) % 10), s) for i, s in enumerate("!@#$%^&*()")},
@@ -171,6 +173,8 @@ def _latin(hkl) -> bool:
 
 
 def installed_layouts() -> list:
+    if sys.platform != "win32":
+        return []
     n = user32.GetKeyboardLayoutList(0, None)
     arr = (wt.HKL * n)()
     user32.GetKeyboardLayoutList(n, arr)
@@ -179,6 +183,8 @@ def installed_layouts() -> list:
 
 def active_layout():
     """The layout of the window being typed into (the terminal), or None."""
+    if sys.platform != "win32":
+        return None
     hwnd = user32.GetForegroundWindow()
     if not hwnd:
         return None
@@ -186,12 +192,16 @@ def active_layout():
 
 
 def caps_lock_on() -> bool:
+    if sys.platform != "win32":
+        return False
     return bool(user32.GetKeyState(VK_CAPITAL) & 1)
 
 
 def shift_down() -> bool:
     """Shift held right now (the key event is handled within milliseconds of
     the press, while it is still down)."""
+    if sys.platform != "win32":
+        return False
     return bool(user32.GetAsyncKeyState(VK_SHIFT) & 0x8000)
 
 

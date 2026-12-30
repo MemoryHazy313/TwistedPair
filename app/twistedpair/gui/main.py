@@ -76,7 +76,8 @@ def already_running(wait: float = 0.0) -> bool:
     the other to end; of several that wait exactly one gets its turn."""
     global _instance
     if sys.platform != "win32":
-        return False
+        from .. import instance
+        return instance.already_running(wait)
     k = _mutex_calls()
     mutex = k.CreateMutexW(None, False, INSTANCE)
     if not mutex or k.WaitForSingleObject(mutex, round(wait * 1000)) in (0, 0x80):     # ours, or its owner died
@@ -90,7 +91,10 @@ def let_another_start() -> None:
     """The window is gone: from here on a new start opens a new one, also
     while this process still gets its last changes through."""
     global _instance
-    if _instance and sys.platform == "win32":
+    if sys.platform != "win32":
+        from .. import instance
+        instance.let_go()
+    elif _instance:
         k = _mutex_calls()
         k.ReleaseMutex(_instance)
         k.CloseHandle(_instance)
@@ -149,6 +153,9 @@ def say_unsent(window) -> None:
 def bring_forward_running() -> bool:
     """The window of the app already running, in front (it may still be
     opening: waited for a few seconds). False: it has none, it is closing."""
+    if sys.platform != "win32":
+        from .. import instance
+        return instance.bring_forward()
     import time
     from ..launch import SW_RESTORE, find_ui_window, user32
     for _ in range(30):
@@ -173,6 +180,7 @@ def main(argv=None) -> int:
     QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(argv if argv is not None else sys.argv)
     app.setApplicationName("TwistedPair")
+    app.setDesktopFileName("twistedpair")       # (Linux: the menu entry this window belongs to)
     if ICON_FILE.exists():
         app.setWindowIcon(QIcon(str(ICON_FILE)))
     config.LOCK_WAIT, config.MUST_LOCK = 0.2, True      # (see MainWindow.save_unsaved)
@@ -185,6 +193,14 @@ def main(argv=None) -> int:
         # became pythonw's)
         from ..launch import set_taskbar_identity
         set_taskbar_identity(hwnd)
+    else:
+        from .. import instance
+
+        def come_forward() -> None:
+            window.setWindowState(window.windowState() & ~Qt.WindowState.WindowMinimized)
+            window.raise_()
+            window.activateWindow()
+        instance.listen(come_forward)
     window.show_first()
     for seconds in LOOK_AGAIN_S:
         QTimer.singleShot(round(seconds * 1000), window, lambda: say_unsent(window))

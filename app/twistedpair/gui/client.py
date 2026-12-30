@@ -251,15 +251,16 @@ class DaemonClient(QObject):
 
 def start_daemon() -> None:
     """The daemon, detached and windowless (as the terminal UI starts it)."""
+    import os
     import subprocess
     import sys
     from pathlib import Path
     pkg_parent = Path(__file__).resolve().parents[2]
     env = launch.child_env()
-    env["PYTHONPATH"] = str(pkg_parent) + ";" + env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(pkg_parent) + os.pathsep + env.get("PYTHONPATH", "")
     exe = Path(sys.executable).with_name("pythonw.exe")
     if not exe.exists():
         exe = Path(sys.executable)
     subprocess.Popen([str(exe), "-m", "twistedpair", "daemon"], cwd=pkg_parent, env=env,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), start_new_session=sys.platform != "win32")

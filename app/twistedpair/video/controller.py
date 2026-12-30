@@ -14,7 +14,7 @@ from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QImage, QPainter, QTransform
 from PySide6.QtWidgets import QFrame, QGraphicsScene, QGraphicsView
 
-from .. import audiosession, config
+from .. import audiosession, config, launch
 from . import lists
 from .audio_capture import AudioCapture
 from .video_player import BG, PANEL_H, PANEL_W, VideoPanel
@@ -287,10 +287,7 @@ class VideoController(QObject):
 
 def video_missing() -> list:
     """The video extras that are not installed (app/requirements-video.lock)."""
-    import importlib.util
-    return [name for name, mod in (("numpy", "numpy"), ("PyAudioWPatch", "pyaudiowpatch"), ("yt-dlp", "yt_dlp"),
-                                   ("PySide6-Addons", "PySide6.QtMultimedia"))
-            if importlib.util.find_spec(mod) is None]
+    return launch.video_missing()
 
 
 __all__ = ["VideoController", "ScaledHost", "video_missing", "PANEL_W", "PANEL_H"]
