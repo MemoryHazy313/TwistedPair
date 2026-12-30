@@ -9,6 +9,10 @@ Spotify's official Web Playback SDK, with your own Premium account.
 > Unofficial. Not made, endorsed or supported by Spotify.
 > Album covers and songs in the pictures belong to their artists and labels.
 
+I made this app for myself in the first place, so it does what I want from a music
+player. If you want to suggest something, or would like to see something in it, feel
+free to tell me in the [issues](https://github.com/MemoryHazy313/TwistedPair/issues).
+
 ## Three looks
 
 **Shelves** (above) has the list in the middle and the cover, a video or visuals
@@ -58,13 +62,13 @@ MonkeyType, and you can add one of your own.
 
 ## What you need
 
-- Windows 10 or 11
+- Windows 10 or 11, or Linux on an x86_64 PC ([experimental](#install-on-linux-experimental))
 - Spotify Premium
-- Python 3.12, and Brave or Chrome (the setup offers to install Python and Brave)
+- Python 3.12, and Brave or Chrome (on Windows the setup offers to install both)
 - A Spotify developer app of your own. It is free, and the first start walks you
   through it.
 
-## Install
+## Install on Windows
 
 1. Get the code: `git clone` this repository, or download it as a ZIP and unpack it.
 2. Run `setup.cmd`. It makes a virtual environment, installs the dependencies at
@@ -79,6 +83,36 @@ MonkeyType, and you can add one of your own.
 
 To remove it, quit it in the tray, then delete the folder, its Start menu entry and
 `%APPDATA%\TwistedPair`.
+
+## Install on Linux (experimental)
+
+Every change is tested on Ubuntu 24.04, with a real browser, sound server and window.
+Nobody has used it daily with a Spotify login yet, and other distributions have not
+been tried. If something does not work, please open an issue.
+
+1. Install Python 3.11 to 3.14 and [Brave](https://brave.com/linux/) or
+   [Google Chrome](https://www.google.com/chrome/) from a normal package. Chromium
+   does not work, because it lacks Widevine. Flatpak and Snap versions are not found.
+2. Get the code and run `./setup.sh`. It needs no root. It makes a virtual
+   environment in the folder, adds TwistedPair to your applications menu, and names
+   the system packages that are missing (such as `xvfb`) with the command for them.
+3. Open TwistedPair from the menu or with `./twistedpair.sh`, then go on with steps 3
+   and 4 above.
+
+What is different from Windows:
+
+- The hidden browser runs on an unseen screen made by Xvfb. Without Xvfb its window
+  opens minimized.
+- Your login is stored in a file that only your user can read. It is **not encrypted**.
+- Media keys go through the desktop (MPRIS). The terminal version of the window is for
+  Windows only.
+- Visuals need PulseAudio, or PipeWire with its PulseAudio side, and `pactl`.
+- On Wayland the desktop decides where windows go, so the mini-player may not stay on
+  top or remember its place.
+
+Settings and history are in `~/.local/share/twistedpair`. To remove the app, quit it,
+then delete that folder, the app's folder and
+`~/.local/share/applications/twistedpair.desktop`.
 
 ## Everyday keys
 
@@ -111,7 +145,7 @@ Spotify's player only runs inside a browser. So a small background program keeps
 hidden Brave or Chrome with a profile of its own, which plays the music. The window
 talks to that program and can be closed while the music goes on.
 
-- Your login is encrypted for your Windows account and never leaves your PC.
+- Your login stays on your PC, encrypted for your Windows account.
 - Settings and history are in `%APPDATA%\TwistedPair`.
 - No telemetry and no keyboard hooks. The app talks to Spotify, to LRCLIB and
   YouTube Music for lyrics, to MusicBrainz when you open credits, and to YouTube when
@@ -133,6 +167,7 @@ talks to that program and can be closed while the music goes on.
 app/twistedpair/          the background player, the command line
 app/twistedpair/gui/      the window (PySide6)
 app/twistedpair/video/    the video panel, its filters, the beat tracker
+app/twistedpair/linux/    what takes the place of the Windows parts on Linux
 tools/                    setup and tests
 ```
 
